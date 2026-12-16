@@ -499,8 +499,9 @@ const Store = {
     if (this.readOnly) { Share.reject(); return; }
     this.data.updatedAt = new Date().toISOString();
     this.dirty = true;
+    this.rev = (this.rev || 0) + 1;     // 変更の通し番号（自動保存が、書いている間の変更を見分ける）
     clearTimeout(this._timer);
-    this._timer = setTimeout(() => this._writeAutosave(), 400);
+    this._timer = setTimeout(() => { this._timer = null; this._writeAutosave(); }, 400);
     this.emit();
     if (typeof AutoSave !== 'undefined') AutoSave.touch();   // ファイルへの自動保存
   },
@@ -511,21 +512,13 @@ const Store = {
   },
   _writeAutosave() {
     if (this.readOnly) return;
+    if (!this.crypt) return;            // 暗号化は必須：鍵がない（ログアウトした・パスワードを決める前）ときは書かない
     const meta = { savedAt: new Date().toISOString(), fileName: this.fileName, dirty: this.dirty, fileStamp: this.fileStamp || null };
-    if (this.crypt) {                   // 暗号化の設定があるときは、一時保存も暗号化する
-      const c = this.crypt;
-      Crypt.encrypt(this.data, c).then(w => {
-        try { if (this.crypt === c) localStorage.setItem(APP.storageKey, JSON.stringify(Object.assign(meta, { enc: w }))); }
-        catch (e) { console.warn('一時保存に失敗', e); UI && UI.toast('ブラウザへの一時保存に失敗しました。こまめにファイル保存してください。', 'warn'); }
-      });
-      return;
-    }
-    try {
-      localStorage.setItem(APP.storageKey, JSON.stringify(Object.assign(meta, { data: this.data })));
-    } catch (e) {
-      console.warn('一時保存に失敗', e);
-      UI && UI.toast('ブラウザへの一時保存に失敗しました。こまめにファイル保存してください。', 'warn');
-    }
+    const c = this.crypt;
+    Crypt.encrypt(this.data, c).then(w => {
+      try { if (this.crypt === c) localStorage.setItem(APP.storageKey, JSON.stringify(Object.assign(meta, { enc: w }))); }
+      catch (e) { console.warn('一時保存に失敗', e); UI && UI.toast('ブラウザへの一時保存に失敗しました。こまめにファイル保存してください。', 'warn'); }
+    });
   },
 
   defaultFileName() { return `就職選考データ_R${reiwa(this.data.year)}年度.json`; },
@@ -636,7 +629,10 @@ const Store = {
 
   _json() { return JSON.stringify(this.data, null, 1); },
   /** ファイルに書く中身（暗号化の設定があれば暗号化する） */
-  async _payload() { return this.crypt ? JSON.stringify(await Crypt.encrypt(this.data, this.crypt)) : this._json(); },
+  async _payload() {
+    if (!this.crypt) throw new Error('暗号化の鍵がありません。ログインし直してください。');   // 暗号化は必須：平文では書かない
+    return JSON.stringify(await Crypt.encrypt(this.data, this.crypt));
+  },
   /** 開いたファイルの中身を読み込む。暗号化されていればパスワードを聞く。取り消したら false */
   async _loadText(text, name, handle) {
     let obj;
@@ -758,10 +754,12 @@ const Store = {
 
   _saved() { this.dirty = false; this.lastSavedAt = new Date(); this._writeAutosave(); this.emit(); },
   /** 自動バックアップ（設定でフォルダを決めてあれば、日時入りのコピーを書く。失敗しても保存は成功のまま） */
-  _backup(body) {
-    if (typeof Backup === 'undefined') return;
-    Backup.after(body, this.fileName).then(n => { if (n && typeof UI !== 'undefined') UI.toast('バックアップ：' + n); }).catch(e => console.warn(e));
-    if (typeof Share !== 'undefined') Share.after(body).catch(e => console.warn(e));   // 共有フォルダへの公開
+  /** ask=false（自動保存）のときは許可を聞かない。許可が要るものがあれば 'perm' を含む配列を返す */
+  async _backup(body, ask = true) {
+    if (typeof Backup === 'undefined') return [];
+    const b = Backup.after(body, this.fileName, false, ask).then(n => { if (n && n !== 'perm' && typeof UI !== 'undefined') UI.toast('バックアップ：' + n); return n; }).catch(e => { console.warn(e); return null; });
+    const s = typeof Share !== 'undefined' ? Share.after(body, ask).catch(e => { console.warn(e); return null; }) : null;   // 共有フォルダへの公開
+    return Promise.all([b, s]);
   },
 };
 

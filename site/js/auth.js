@@ -71,7 +71,10 @@ const Auth = {
   /** ［管理者として、データファイルを開く］ */
   async openFileAsAdmin() {
     if (!await Store.open()) return false;
-    if (!Store.crypt && !await this.newAdminPass('このファイルは暗号化されていません。')) { Store.data = blankData(); Store.fileName = ''; return false; }
+    if (!Store.crypt) {
+      if (!await this.newAdminPass('このファイルは暗号化されていません。')) { Store.data = blankData(); Store.fileName = ''; return false; }
+      Store._writeAutosave();             // 決めたらすぐ、暗号化した一時保存を書く
+    }
     if (!this.role) this._enter('admin', this.pw);
     Store.dirty = true;
     return true;
@@ -90,7 +93,13 @@ const Auth = {
   },
 
   /** ログアウト：鍵とデータをメモリから捨てる */
-  logout() { this.role = null; this.pw = null; Store.crypt = null; location.reload(); },
+  reload: () => location.reload(),
+  logout() {
+    clearTimeout(Store._timer); Store._timer = null;      // 閉じるときの一時保存の書き込みを止める（鍵を捨てたあとに書かない）
+    if (typeof AutoSave !== 'undefined') AutoSave.reset();
+    this.role = null; this.pw = null; Store.crypt = null;
+    this.reload();
+  },
 
   /** ログイン画面。成功したら start(役割) を呼ぶ */
   gate(start) {

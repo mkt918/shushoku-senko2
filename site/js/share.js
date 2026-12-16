@@ -78,7 +78,10 @@ const Share = {
     if (!vc) return null;
     const h = await this.folder();
     if (!h) return null;
-    if (!await Backup.allowed(h, ask)) { UI.toast('共有フォルダに書き込めませんでした。「設定」の共有で、フォルダを選び直してください', 'warn'); return null; }
+    if (!await Backup.allowed(h, ask)) {
+      if (!ask) return 'perm';
+      UI.toast('共有フォルダに書き込めませんでした。「設定」の共有で、フォルダを選び直してください', 'warn'); return null;
+    }
     const at = new Date().toISOString();
     const payload = JSON.stringify(await Crypt.encrypt(Store.data, vc));
     const text = `/* 就職選考 統合管理：共有データ（閲覧用。閲覧のパスワードで暗号化）。編集しないでください */\nwindow.SHARED_DATA={"savedAt":${JSON.stringify(at)},"version":${JSON.stringify(APP.version)},"payload":${payload}};\n`;
@@ -130,6 +133,7 @@ const Share = {
   _bar() {
     $('#fileName').textContent = '共有データ（閲覧専用）';
     const st = $('#saveState');
+    if (this.waiting) { st.textContent = `新しい版を受け取っています（v${this.waiting}。しばらくしても変わらないときは、閉じて開き直してください）`; st.className = 'save-state is-dirty'; return; }
     st.textContent = this.savedAt ? `最終更新 ${this._stamp(this.savedAt)}（自動で更新されます）` : 'まだ公開されていません';
     st.className = 'save-state is-clean';
   },
@@ -172,14 +176,20 @@ const Share = {
   reload: () => location.reload(),
   /** 公開データの版が、このプログラムより新しい（同期でプログラムが届く途中）。開き直すのは同じ版について1回だけ。
       開き直したなら・待っているなら true */
+  waiting: null,                   // 閲覧側：受け取り待ちの新しい版
   versionGate(sh) {
-    if (!sh || !sh.version || !Updater.newer(sh.version, APP.version)) return false;
-    const key = APP.key('reloadedFor');
-    if (sessionStorage.getItem(key) !== sh.version) { sessionStorage.setItem(key, sh.version); this.reload(); return true; }
-    const st = $('#saveState');
-    if (st) { st.textContent = `新しい版を受け取っています（v${sh.version}。同期が終わると切り替わります）`; st.className = 'save-state is-dirty'; }
-    return true;
+    if (!sh || !sh.version || !Updater.newer(sh.version, APP.version)) { this.waiting = null; return false; }
+    const key = APP.key('reloadedFor'), at = APP.key('reloadedAt');
+    const last = Number(sessionStorage.getItem(at)) || 0;
+    if (sessionStorage.getItem(key) !== sh.version || Date.now() - last > 5 * 60000) {   // 同じ版は5分に1回まで開き直す
+      sessionStorage.setItem(key, sh.version); sessionStorage.setItem(at, String(Date.now()));
+      this.reload(); return true;
+    }
+    this.waiting = sh.version;          // 待つ間も、データは今のプログラムで見せる
+    this._bar();
+    return false;
   },
+
 
   /** 新しくなっていれば読み込み直す */
   async check() {

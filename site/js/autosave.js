@@ -18,13 +18,15 @@ const AutoSave = {
   state: 'saved',        // saved | pending | writing | nofile | denied | retry | failed | conflict
   savedAt: null,
   error: '',
+  needPerm: false,       // 共有・バックアップのフォルダに、許可が要る（自動保存の中では聞けない）
+  gen: 0,                // 別のデータを開くたびに進む（書いている途中の保存を止める）
   _idle: null, _max: null, _writing: false, _again: false, _tries: 0,
 
   _set(s) { this.state = s; if (typeof UI !== 'undefined' && $('#saveState')) UI.renderFileBar(); },
   _clear() { clearTimeout(this._idle); clearTimeout(this._max); this._idle = this._max = null; },
 
   /** 別のデータを開いたときなど：待ちと失敗の数を捨てる */
-  reset() { this._clear(); this._again = false; this._tries = 0; this.error = ''; this.state = 'saved'; },
+  reset() { this._clear(); this.gen++; this._again = false; this._tries = 0; this.error = ''; this.state = 'saved'; },
 
   /** 変更があった（Store.changed から） */
   touch() {
@@ -67,32 +69,46 @@ const AutoSave = {
     this._clear();
     if (Store.readOnly) return false;
     if (this._writing) { this._again = true; return false; }
-    const h = Store.fileHandle;
+    const h = Store.fileHandle, gen = this.gen;
     if (!h) { this._set('nofile'); return false; }
+    // 待っている間に別のデータを開いた（保存先・データ・鍵が変わった）ら、古い保存先には書かない
+    const stale = () => this.gen !== gen || Store.fileHandle !== h;
     let p = 'granted';
     try {
       if (h.queryPermission) p = await h.queryPermission({ mode: 'readwrite' });
       if (p !== 'granted' && manual && h.requestPermission) p = await h.requestPermission({ mode: 'readwrite' });
     } catch (e) { p = 'denied'; }
+    if (stale()) return false;
     if (p !== 'granted') { this._set('denied'); return false; }
     this._writing = true;
     this._set('writing');
     let ok = false;
     try {
-      if (await this.checkStamp() === 'changed') { this._writing = false; this._set('conflict'); this._conflict(); return false; }
+      if (await this.checkStamp() === 'changed') {
+        this._writing = false;
+        if (stale()) return false;
+        if (!Store.dirty) { await this._reload(); return true; }   // こちらに未保存がなければ、新しいファイルを読み直すだけ
+        this._set('conflict'); this._conflict(); return false;
+      }
+      if (stale()) return false;
+      const rev = Store.rev;
       const body = await Store._payload();
+      if (stale()) return false;
       const w = await h.createWritable();
       await w.write(body);
       await w.close();
+      if (stale()) return false;
       await this.remember(h, body);
       this._tries = 0; this.error = '';
       this.savedAt = new Date();
       Store.lastMode = 'file';
-      Store._saved();
-      Store._backup(body);
+      if (Store.rev === rev) Store._saved();
+      else { Store.lastSavedAt = new Date(); Store._writeAutosave(); Store.emit(); this._again = true; }   // 書いている間に変わった：未保存のまま、もう一度書く
+      Store._backup(body, false).then(rs => { if (rs.includes('perm') && !this.needPerm) { this.needPerm = true; this._set(this.state); } });
       this._set('saved');
       ok = true;
     } catch (e) {
+      if (stale()) return false;
       console.warn('自動保存に失敗', e);
       if (typeof Store._log === 'function') Store._log('自動保存に失敗：' + (e.name || '') + ' ' + (e.message || ''));
       this.error = `${e.name || ''} ${e.message || ''}`.trim();
@@ -104,6 +120,13 @@ const AutoSave = {
       if (this._again) { this._again = false; if (this.state === 'saved') this.touch(); }
     }
     return ok;
+  },
+
+  /** 上の帯の［共有・バックアップの許可］：ボタンの中で許可を聞いて、公開とバックアップをやり直す */
+  async grantFolders() {
+    const rs = await Store._backup(await Store._payload(), true);
+    this.needPerm = rs.includes('perm');
+    this._set(this.state);
   },
 
   /** ファイルが別の場所で変わっていた。自動保存を止めて選ばせる */
@@ -136,7 +159,7 @@ const AutoSave = {
     if (!h) { if (Store.dirty) this._set('nofile'); return; }
     let p = 'granted';
     try { if (h.queryPermission) p = await h.queryPermission({ mode: 'readwrite' }); } catch (e) { p = 'denied'; }
-    if (p !== 'granted') { if (Store.dirty) this._set('denied'); return; }    // 許可を聞けるのはボタンの中だけ。［自動保存を再開］で確かめる
+    if (p !== 'granted') { this._set('denied'); return; }    // 許可を聞けるのはボタンの中だけ。［自動保存を再開］で、ファイルのほうが新しくないかも確かめる
     if (await this.checkStamp() !== 'changed') { if (Store.dirty) this.touch(); return; }
     if (!Store.dirty) { await this._reload(); UI.toast('保存先のファイルのほうが新しかったので、ファイルを読み直しました'); return; }
     this._set('conflict');

@@ -58,7 +58,7 @@ const Backup = {
    * 保存したあとに呼ぶ。body＝ファイルに書いた中身、fileName＝保存したファイル名。
    * force＝間隔に関係なく書く（設定の［今すぐバックアップ］）
    */
-  async after(body, fileName, force = false) {
+  async after(body, fileName, force = false, ask = true) {
     if (!this.supported()) return null;
     const h = await this.folder();
     if (!h) {
@@ -66,7 +66,10 @@ const Backup = {
       return null;
     }
     if (!force && Date.now() - this.lastAt < this.GAP) return null;
-    if (!await this.allowed(h, true)) { UI.toast('バックアップのフォルダに書き込めませんでした。「設定」の自動バックアップで、フォルダを選び直してください', 'warn'); return null; }
+    if (!await this.allowed(h, ask)) {
+      if (!ask) return 'perm';          // 自動保存の中では聞けない：上の帯の［共有・バックアップの許可］で聞く
+      UI.toast('バックアップのフォルダに書き込めませんでした。「設定」の自動バックアップで、フォルダを選び直してください', 'warn'); return null;
+    }
     const base = String(fileName || Store.defaultFileName()).replace(/\.json$/i, '');
     const name = `${base}_バックアップ_${this.stamp()}.json`;
     try {

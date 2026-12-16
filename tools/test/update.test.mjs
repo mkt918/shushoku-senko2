@@ -62,7 +62,8 @@ await suite('自動更新', async ({ check }) => {
     let n = 0; Share.reload = () => { n++; }; sessionStorage.removeItem(APP.key('reloadedFor'));
     const a = Share.versionGate({ version: '99.0.0' }); const b = Share.versionGate({ version: '99.0.0' });
     const c = Share.versionGate({ version: APP.version });
-    return [a, b, c, n, /新しい版を受け取っています/.test($('#saveState').textContent)];`, [true, true, false, 1, true]);
+    const msg = /新しい版を受け取っています/.test($('#saveState').textContent); Share.waiting = null;
+    return [a, b, c, n, msg];`, [true, false, false, 1, true]);
   await check('settings-update-section', `await E2E.open('settings');
     return ['#updCheck', '#updChoose', '#updRollbackS', '#updVersion'].map(s => !!$(s)).concat([$('#updVersion').textContent.includes(APP.version)]);`, [true, true, true, true, true]);
   await check('dashboard-update-notice', PREP + `await Updater.autoCheck(); await E2E.open('dashboard');

@@ -111,16 +111,16 @@ const UI = {
     st.className = 'save-state ' + (S[1] ? 'is-dirty' : 'is-clean');
     $('.top').classList.toggle('is-dirty-bar', S[1]);
     if (act) {
-      act.innerHTML = S[2];
-      const btn = act.querySelector('[data-sa]');
-      if (btn) btn.addEventListener('click', async () => {
+      act.innerHTML = S[2] + (A.needPerm ? '<button class="btn btn-sm" data-sa="perm">共有・バックアップの許可</button>' : '');
+      act.querySelectorAll('[data-sa]').forEach(btn => btn.addEventListener('click', async () => {
         try {
           const k = btn.dataset.sa;
           if (k === 'as') await Store.saveAs();
+          else if (k === 'perm') await AutoSave.grantFolders();
           else if (k === 'flush') await AutoSave.flush();
           else { AutoSave.state = 'pending'; await AutoSave.flush(); }
         } catch (e) { console.error(e); UI.toast(e.message || '保存に失敗しました', 'error'); }
-      });
+      }));
     }
   },
 
