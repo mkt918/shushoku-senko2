@@ -12,10 +12,11 @@
 
 const Share = {
   DIR_KEY: 'shareDir',
-  KEY_KEY: 'shareKey',
   FILE: 'shared-data.js',
   POLL: 30 * 1000,                 // 閲覧側が新しさを確かめる間隔（ミリ秒）
-  viewer: /[?&]view=1(&|$)/.test(location.search),
+  get viewer() { return Auth.role === 'viewer'; },
+  crypt: null,                     // 閲覧側：ログインで作った鍵（閲覧のパスワード）
+  first: null,                     // 閲覧側：ログインで開いた最初のデータ { sh, data }
   savedAt: '',                     // 閲覧側：いま見ているデータが公開された時刻
   lastAt: '',                      // 編集側：このセッションで最後に公開した時刻
   _text: '',                       // 閲覧側：いま見ているデータ（元に戻す用）
@@ -99,21 +100,14 @@ const Share = {
     });
   },
 
-  /** 公開されたデータを開く（暗号化されていれば、覚えた鍵 → パスワードの順）。取り消したら null */
+  /** 公開されたデータを、ログインで作った鍵で開く。鍵が合わない（閲覧のパスワードが変わった）ときは null */
   async _open(sh) {
     const p = sh.payload;
-    if (!Crypt.isEnc(p)) return p;
-    if (!Crypt.ok()) throw new Error('このブラウザでは、暗号化したデータを開けません（Edge／Chrome の新しい版を使ってください）。');
-    const c = await this._get(this.KEY_KEY);
-    if (c && c.salt === p.salt) { try { return await Crypt.openWith(p, c); } catch (e) { /* パスワードが変わった。聞き直す */ } }
-    for (;;) {
-      const pass = await UI.askPassword({ title: '共有データのパスワード', message: '共有データは暗号化されています。\n編集を担当している人から聞いたパスワードを入れてください（このブラウザでは最初の1回だけです）。' });
-      if (pass == null) return null;
-      try {
-        const r = await Crypt.open(p, pass);
-        try { await this._put(this.KEY_KEY, r.c); } catch (e) { /* 覚えられなくても、この回は見られる */ }
-        return r.data;
-      } catch (e) { UI.toast('パスワードが違います', 'warn'); }
+    if (!Crypt.isEnc(p) || !this.crypt) return null;
+    try { return await Crypt.openWith(p, this.crypt); }
+    catch (e) {
+      if (Date.now() - this._warnAt > 60000) { this._warnAt = Date.now(); UI.toast('閲覧のパスワードが変わりました。ログアウトして、新しいパスワードで入り直してください', 'warn'); }
+      return null;
     }
   },
 
@@ -140,8 +134,9 @@ const Share = {
     document.title = '閲覧｜就職選考 統合管理';
     this._bar();
     try {
-      const sh = await this._load();
-      if (sh) await this._apply(sh, true); else this._empty();
+      const f = this.first; this.first = null;
+      if (f) this._show(f.sh, f.data, true);
+      else { const sh = await this._load(); if (sh) await this._apply(sh, true); else this._empty(); }
     } catch (e) { console.error(e); UI.toast(e.message || '共有データを読み込めませんでした', 'error'); this._empty(); }
     this._timer = setInterval(() => this.check(), this.POLL);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) this.check(); });
@@ -150,6 +145,11 @@ const Share = {
   async _apply(sh, first) {
     const data = await this._open(sh);
     if (!data) { if (first) this._empty(); return false; }
+    this._show(sh, data, first);
+    return true;
+  },
+
+  _show(sh, data, first) {
     this._text = JSON.stringify(data);
     this.savedAt = sh.savedAt;
     Store.replace(JSON.parse(this._text), '共有データ');
@@ -182,4 +182,3 @@ const Share = {
   },
 };
 
-Store.readOnly = Share.viewer;

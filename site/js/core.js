@@ -484,39 +484,11 @@ const Store = {
   crypt: null,        // 暗号化して保存するときの鍵（{ key, salt, iter }）。null＝暗号化しない
   listeners: [],
   _timer: null,
-  readOnly: false,    // 閲覧専用（共有データを見るだけ。share.js が設定する）
+  readOnly: false,    // 閲覧専用（閲覧でログインしたとき。auth.js が設定する）
+  restored: null,     // ログインで復元した一時保存（app.js が知らせる）
 
   on(fn) { this.listeners.push(fn); },
   emit() { this.listeners.forEach(fn => fn()); },
-
-  init() {
-    if (this.readOnly) { this.data = blankData(); return { restored: false }; }   // 閲覧専用は、このブラウザの一時保存を使わない
-    const saved = this._readAutosave();
-    if (saved && saved.enc) {           // 暗号化した一時保存は、パスワードを聞いてから復元する（app.js）
-      this.data = blankData();
-      return { restored: false, encrypted: saved };
-    }
-    if (saved) {
-      try {
-        this.data = normalizeData(saved.data);
-        this.fileName = saved.fileName || '';
-        this.dirty = !!saved.dirty;
-        return { restored: true, savedAt: saved.savedAt };
-      } catch (e) { console.warn('一時保存の復元に失敗', e); }
-    }
-    this.data = blankData();
-    return { restored: false };
-  },
-
-  /** 変更を通知（呼び出し側でデータを書き換えた後に呼ぶ） */
-  changed() {
-    if (this.readOnly) { Share.reject(); return; }
-    this.data.updatedAt = new Date().toISOString();
-    this.dirty = true;
-    clearTimeout(this._timer);
-    this._timer = setTimeout(() => this._writeAutosave(), 400);
-    this.emit();
-  },
 
   _readAutosave() {
     try { const s = localStorage.getItem(APP.storageKey); return s ? JSON.parse(s) : null; }
@@ -654,20 +626,20 @@ const Store = {
     try { obj = JSON.parse(text); } catch (e) { throw new Error('ファイルの形式が正しくありません。'); }
     if (Crypt.isEnc(obj)) {
       if (!Crypt.ok()) throw new Error('このブラウザでは、暗号化したファイルを開けません（Edge／Chrome の新しい版を使ってください）。');
-      const auto = await Auth.tryOpen(obj);       // 起動のパスワードと同じなら、聞かずに開く
-      if (auto) { this.crypt = auto.c; Auth.encFlag(true); this.replace(auto.data, name, handle); return true; }
+      const auto = await Auth.open(obj, Auth.pw);   // ログインのパスワードと同じなら、聞かずに開く
+      if (auto) { this.crypt = auto.c; Auth.pw = auto.pass; this.replace(auto.data, name, handle); return true; }
       for (;;) {
         const pass = await UI.askPassword({ title: 'パスワード', message: `「${name}」は暗号化されています。保存したときのパスワードを入れてください。` });
         if (pass == null) return false;
         try {
           const r = await Crypt.open(obj, pass);
-          this.crypt = r.c; Auth.encFlag(true);   // 先に鍵を持たせてから入れ替える（一時保存も暗号化される）
+          this.crypt = r.c; Auth.pw = pass;   // 先に鍵を持たせてから入れ替える（一時保存も暗号化される）
           this.replace(r.data, name, handle);
           return true;
         } catch (e) { UI.toast('パスワードが違います', 'warn'); }
       }
     }
-    this.crypt = null;
+    // 暗号化していないファイル：暗号化は必須なので、いまの鍵（管理者のパスワード）のまま。鍵がなければ呼び出し側が決めさせる
     this.replace(obj, name, handle);
     return true;
   },

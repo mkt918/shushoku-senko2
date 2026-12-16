@@ -60,13 +60,26 @@ export async function launch({ site, width = 1366, height = 800 } = {}) {
     await Promise.race([loaded, sleep(8000)]);
     await sleep(250);
   };
-  /** 起動（パスワードは覚えたことにする）して、テスト用の部品を入れる */
-  const boot = async (u = url, { clear = true } = {}) => {
+  /** 起動して、本物のログイン画面を通る（テスト用のパスワードで暗号化した空のデータを一時保存に置いておく）。テスト用の部品も入れる。
+      role:'viewer' は、公開データの読み込みを差し替えて閲覧で入る */
+  const PASS = 'e2e-test-pass';
+  const boot = async (u = url, { clear = true, role = 'admin' } = {}) => {
     await goto(u);
-    await ev(`${clear ? 'localStorage.clear();' : ''} localStorage.setItem(Auth.KEY, Auth.PASS_HASH); 1`);
+    if (clear) await ev(`localStorage.clear(); sessionStorage.clear(); 1`);
+    await ev(`(async () => { const c = await Crypt.setup(${JSON.stringify(PASS)}); const enc = await Crypt.encrypt(blankData(2026), c);
+      localStorage.setItem(APP.storageKey, JSON.stringify({ savedAt: new Date().toISOString(), fileName: '', dirty: false, enc })); return 1; })()`);
     await goto(u.split('#')[0] + '#/dashboard');
-    await send('Page.reload', {}); await sleep(900);
+    await login(role);
     await ev(fs.readFileSync(path.join(HERE, 'page.js'), 'utf8') + '\n1');
+  };
+  /** いま出ているログイン画面に、テスト用のパスワードを入れる */
+  const login = async (role = 'admin') => {
+    if (role === 'viewer') await ev(`(async () => { const c = await Crypt.setup(${JSON.stringify(PASS)}); const payload = await Crypt.encrypt(blankData(2026), c);
+      localStorage.removeItem(APP.storageKey); Share._load = async () => ({ savedAt: 't0', version: APP.version, payload }); return 1; })()`);
+    await ev(`(async () => { for (let i = 0; i < 50 && !document.querySelector('#loginPw'); i++) await new Promise(r => setTimeout(r, 100));
+      document.querySelector('#loginPw').value = ${JSON.stringify(PASS)}; document.querySelector('#loginGo').click();
+      for (let i = 0; i < 100 && document.querySelector('#authGate'); i++) await new Promise(r => setTimeout(r, 100));
+      await new Promise(r => setTimeout(r, 300)); return Auth.role; })()`);
   };
   const size = async (w, h, mobile = false) => { await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile }); await sleep(150); };
   const shot = async (file, { full = true, maxH = 2600 } = {}) => {
@@ -77,5 +90,5 @@ export async function launch({ site, width = 1366, height = 800 } = {}) {
   };
   const pdf = async file => { const r = await send('Page.printToPDF', { preferCSSPageSize: true, printBackground: false }, 120000); fs.writeFileSync(file, Buffer.from(r.data, 'base64')); };
   const close = async () => { try { await send('Browser.close', {}, 3000); } catch (e) { /* 閉じていれば何もしない */ } proc.kill(); await sleep(500); try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) { /* 後で消える */ } };
-  return { send, ev, goto, boot, size, shot, pdf, close, log, external, dialogs, url, listeners };
+  return { send, ev, goto, boot, login, PASS, size, shot, pdf, close, log, external, dialogs, url, listeners };
 }

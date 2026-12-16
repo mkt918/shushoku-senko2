@@ -159,7 +159,6 @@ const Settings = {
         <div class="btn-row">
           <button class="btn" id="dataNew">新しい空のデータを作る</button>
           <button class="btn" id="saveTest" title="保存のしくみを調べます。テスト用のファイルを1つ作ります">保存のテスト</button>
-          <button class="btn" id="authLock">ロックする（次に開くときパスワードを聞く）</button>
           <button class="btn btn-danger-ghost" id="clearCache">このブラウザの一時保存を消す</button>
         </div>
         <p class="help">新しい年度の準備：学校情報・学科・規定値などの設定を引き継ぎ、求人票・生徒・応募を空にした新年度のデータを作ります。元の年度のファイルはそのまま残ります（翌年4月の統計調査で使うため）。</p>
@@ -260,7 +259,6 @@ const Settings = {
       const pass = await UI.askPassword({ title, twice: true, ok: '決める', message: 'パスワードを決めてください（4文字以上）。忘れるとファイルを開けなくなります。' });
       if (pass == null) return;
       Store.crypt = await Crypt.setup(pass);
-      Auth.encFlag(true);
       Store.changed();
       UI.refresh();
       UI.toast('暗号化の設定をしました。「上書き保存」で、ファイルが暗号化されます');
@@ -269,7 +267,7 @@ const Settings = {
     if ($('#encChange', view)) $('#encChange', view).addEventListener('click', () => encSet('パスワードを変える'));
     if ($('#encOff', view)) $('#encOff', view).addEventListener('click', async () => {
       if (!await UI.confirm('暗号化をやめます。次に保存すると、ファイルは暗号化されずに保存されます。', { ok: 'やめる', danger: true })) return;
-      Store.crypt = null; Auth.encFlag(false); Store.changed(); UI.refresh();
+      Store.crypt = null; Store.changed(); UI.refresh();
     });
     $('#dataNew', view).addEventListener('click', async () => {
       if (!await UI.confirm('空のデータで始めます。\n今のデータを保存していない場合は、先に「名前を付けて保存」をしてください。', { ok: '空のデータにする', danger: true })) return;
@@ -282,11 +280,11 @@ const Settings = {
       body.innerHTML = `<p class="sub">保存のしくみを調べた結果です。×があるときは、この画面の内容を教えてください。</p><ul class="plain diag">${L.map(([m, t]) => `<li class="${m === '×' ? 'diag-ng' : ''}"><b>${m}</b> ${esc(t)}</li>`).join('')}</ul>`;
       UI.modal({ title: '保存のテスト', body, wide: true });
     });
-    $('#authLock', view).addEventListener('click', () => { Auth.lock(); location.reload(); });
     $('#clearCache', view).addEventListener('click', async () => {
       if (Store.readOnly) return;
       if (!await UI.confirm('このブラウザに残っている一時保存を消します。\n（保存済みのファイルは消えません）\n共用PCで作業を終えるときに使ってください。', { ok: '消す', danger: true })) return;
       localStorage.removeItem(APP.storageKey);
+      Store.dirty = false; Auth.logout(); return;   // 鍵もメモリから捨てて、ログイン画面に戻る
       Store.crypt = null;
       Store.data = blankData();
       Store.fileName = '';

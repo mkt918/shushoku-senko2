@@ -950,3 +950,11 @@ details.card-fold > .card { margin: 0 16px 14px; padding: 12px 0 0; }
   .sc-card.is-wait { grid-template-areas: "id" "now" "hint" "prev" "chk"; }
   .sel-opts-body { position: static; min-width: 0; margin-top: 4px; }
 }
+
+/* ログイン後の役割（上の帯） */
+.top-role { display: flex; align-items: center; gap: 8px; margin-left: auto; margin-right: 12px; }
+.role-badge { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+.role-admin { background: var(--accent); color: var(--accent-ink); }
+.role-viewer { background: var(--line); color: var(--ink-2); }
+.auth-more { margin-top: 14px; }
+.auth-more .btn-row { display: flex; flex-direction: column; gap: 8px; }

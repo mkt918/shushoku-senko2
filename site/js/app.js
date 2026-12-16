@@ -2,9 +2,9 @@
 /* ============================================================
    起動
    ============================================================ */
-function main() {
-  const r = Store.init();
-  if (r.restored) Store.restoreHandle();       // 前回のファイルに、そのまま上書き保存できるように
+function main(role) {
+  if (!Store.data) Store.data = blankData();      // 閲覧は、共有データを読み込むまで空のデータで画面を作る
+  if (role === 'admin' && Store.fileName) Store.restoreHandle();   // 前回のファイルに、そのまま上書き保存できるように
   UI.renderNav();
   UI.renderFileBar();
   Store.on(() => UI.renderFileBar());
@@ -50,33 +50,9 @@ function main() {
   });
   UI.rowKeys($('#view'));
 
-  if (Share.viewer) Share.boot(); else UI.route();   // 閲覧専用は、共有データを読み込んでから画面を出す
-  if (r.restored && Store.dirty) {
-    UI.toast('前回の作業内容を復元しました（ファイルには未保存です）', 'warn');
-  }
-  if (r.encrypted) guard(async () => {        // 暗号化した一時保存：パスワードを聞いて復元する
-    const saved = r.encrypted;
-    const auto = await Auth.tryOpen(saved.enc);       // 起動のパスワードと同じなら、聞かずに復元する
-    if (auto) {
-      Store.data = normalizeData(auto.data); Store.fileName = saved.fileName || ''; Store.dirty = !!saved.dirty; Store.crypt = auto.c;
-      Store.emit(); UI.renderFileBar(); UI.refresh(); UI.toast('前回の作業内容を復元しました');
-      return;
-    }
-    for (;;) {
-      const pass = await UI.askPassword({ title: '前回の作業内容を復元', message: '前回の作業内容（暗号化されています）が、このブラウザに残っています。\nパスワードを入れると復元します。キャンセルすると、ファイルを「開く」から始めます。' });
-      if (pass == null) { UI.toast('復元しませんでした。保存したファイルを「開く」で開いてください（何か入力すると、この一時保存は上書きされます）', 'warn'); return; }
-      try {
-        const o = await Crypt.open(saved.enc, pass);
-        Store.data = normalizeData(o.data);
-        Store.fileName = saved.fileName || '';
-        Store.dirty = !!saved.dirty;
-        Store.crypt = o.c;
-        Store.emit(); UI.renderFileBar(); UI.refresh();
-        UI.toast('前回の作業内容を復元しました');
-        return;
-      } catch (e) { UI.toast('パスワードが違います', 'warn'); }
-    }
-  });
+  UI.renderRole();
+  if (role === 'viewer') Share.boot(); else UI.route();   // 閲覧専用は、共有データを読み込んでから画面を出す
+  if (role === 'admin' && Store.restored) UI.toast('前回の作業内容を復元しました' + (Store.dirty ? '（ファイルには未保存です）' : ''), Store.dirty ? 'warn' : 'ok');
 }
 
 Auth.gate(main);

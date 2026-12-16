@@ -78,6 +78,17 @@ const UI = {
     $('#nav').innerHTML = html;
   },
 
+  /** 上の帯：いまの役割とログアウト */
+  renderRole() {
+    const el = $('#roleBox'); if (!el) return;
+    el.innerHTML = Auth.role ? `<span class="role-badge role-${Auth.role}">${Auth.role === 'admin' ? '管理者' : '閲覧'}</span><button class="btn btn-sm" id="btnLogout">ログアウト</button>` : '';
+    const b = $('#btnLogout');
+    if (b) b.addEventListener('click', async () => {
+      if (Store.dirty && !Store.readOnly && !await UI.confirm('ファイルに保存していない変更があります（このブラウザの一時保存には残っています）。\nログアウトしますか？', { ok: 'ログアウト' })) return;
+      Auth.logout();
+    });
+  },
+
   renderFileBar() {
     const d = Store.data;
     $('#yearLabel').textContent = nendoLabel(d.year);
