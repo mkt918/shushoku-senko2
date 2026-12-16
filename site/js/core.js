@@ -226,6 +226,7 @@ const DEFAULT_TASKS = [
 /* ---------- 既定の設定 ---------- */
 function defaultSettings() {
   return {
+    account: { viewerPass: '' },   // 閲覧のパスワード（公開データの暗号化に使う。管理者のパスワードは持たない）
     school: {
       name: '',            // 学校名（「設定」で入力する。帳票・ラベルに入る）
       reportName: '',      // 報告書に載せる学校名（例：〇〇高等学校（全日制））
@@ -319,6 +320,8 @@ function normalizeData(d) {
   out.settings.docLayout = Object.assign({}, defS.docLayout, (d.settings || {}).docLayout || {});
   out.settings.reports = Object.assign({}, defS.reports, (d.settings || {}).reports || {});
   out.settings.yearend = Object.assign({}, defS.yearend, (d.settings || {}).yearend || {});
+  const acc = (d.settings || {}).account;
+  out.settings.account = { viewerPass: acc && typeof acc.viewerPass === 'string' ? acc.viewerPass : '' };
   // 学科に後から増えた項目（report/stat）を大学科から補う
   const defDept = defaultSettings().departments;
   out.settings.departments = out.settings.departments.map(dp => {

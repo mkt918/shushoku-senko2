@@ -62,15 +62,26 @@ const Share = {
     } catch (e) { return null; }
   },
 
-  /** 保存したあとに呼ぶ。body＝保存した中身（JSON の文字列）。公開フォルダが決まっていなければ何もしない */
+  /** 閲覧のパスワード（設定）から作った鍵。パスワードが変わるまで使い回す。未設定なら null */
+  async viewerCrypt() {
+    const p = ((Store.data && Store.data.settings || {}).account || {}).viewerPass || '';
+    if (!p) return null;
+    if (!this._vc || this._vcPass !== p) { this._vc = await Crypt.setup(p); this._vcPass = p; }
+    return this._vc;
+  },
+
+  /** 保存したあとに呼ぶ。公開データ（閲覧のパスワードで暗号化したデータ）を書く。
+      閲覧のパスワードが未設定・公開フォルダが未設定なら何もしない（null） */
   async after(body, ask = true) {
     if (Store.readOnly || !this.supported()) return null;
+    const vc = await this.viewerCrypt();
+    if (!vc) return null;
     const h = await this.folder();
     if (!h) return null;
     if (!await Backup.allowed(h, ask)) { UI.toast('共有フォルダに書き込めませんでした。「設定」の共有で、フォルダを選び直してください', 'warn'); return null; }
     const at = new Date().toISOString();
-    // body は JSON なので、そのまま JavaScript の式として埋め込める
-    const text = `/* 就職選考 統合管理：共有データ（閲覧用）。編集しないでください */\nwindow.SHARED_DATA={"savedAt":${JSON.stringify(at)},"payload":${body}};\n`;
+    const payload = JSON.stringify(await Crypt.encrypt(Store.data, vc));
+    const text = `/* 就職選考 統合管理：共有データ（閲覧用。閲覧のパスワードで暗号化）。編集しないでください */\nwindow.SHARED_DATA={"savedAt":${JSON.stringify(at)},"version":${JSON.stringify(APP.version)},"payload":${payload}};\n`;
     try {
       const fh = await h.getFileHandle(this.FILE, { create: true });
       const w = await fh.createWritable();
