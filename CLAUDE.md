@@ -1,4 +1,6 @@
-# 就職選考統合サイト　開発メモ（引き継ぎ用）
+# Polare（就職選考統合サイト）　開発メモ（引き継ぎ用）
+
+画面・アイコン・配布物での名前は **Polare**（2026-12-16 に KJ が決めた。イタリア語の Stella Polare＝北極星から）。ショートカットと配布フォルダは「Polare 就職選考」。リポジトリ名・ブラウザ内の保存の名前（`shushoku-senko2`）・保存ファイルの `app: 'shushoku-senko'` は変えない。
 
 校内の就職選考（学校斡旋）業務を、1つのスタンドアロン HTML に統合するプロジェクト。
 設計の全体像と、移行・引き継ぎの手順は [設計書.md](設計書.md)、最初の計画と決定事項は [00_設計プラン.md](00_設計プラン.md) を参照。
@@ -39,7 +41,7 @@
 
 ## 起動と動作確認
 
-- 利用者：`起動.bat`、または起動.bat が作るアイコン「就職選考統合管理2」（スタートメニュー・デスクトップ）。
+- 利用者：`起動.bat`、または起動.bat が作るアイコン「Polare 就職選考」（スタートメニュー・デスクトップ）。
 - 起動用：`起動.bat`（プロジェクト直下。ASCII のみ・CRLF で保存すること。Edge → Chrome → 既定ブラウザの順に `--app` で開き、続けて PowerShell でショートカットを作る（名前は文字コードから組み立てる。失敗しても起動は止めない）。`起動.bat test` で URL だけ表示して終了する）。リポジトリの中では LF で持つ（`.gitattributes`）ので、自動更新は CRLF に直して書く。
 - 開発時の確認：プレビュー欄は `file://` のスクリプトを実行しない。`.claude/launch.json` の `site`（python http.server 8765）を `preview_start` で起動し、`javascript_tool` で動かして確かめる。
   - `window.print` は `window.print = () => {}` に差し替えてから試す。
@@ -53,6 +55,7 @@
 | `index.html` | 画面の枠。スクリプトの読み込み順：lib → core → autosave → ui → excel → watch → backup → share → update → … → pages/planned → 各ページ → auth → app |
 | `js/autosave.js` | `AutoSave`（ファイルへの自動保存。5秒・最長60秒、許可がなければ聞かずに上の帯で知らせる、書く前に `Store.fileStamp` で別の場所の変更を確かめる） |
 | `js/auth.js` | `Auth`（ログイン。データを開けるかで管理者／閲覧を決める） |
+| `js/boot.js` | `Boot`（起動アニメーション `#splash`。最低 0.9 秒見せ、そのあいだに IndexedDB・一時保存・公開データの読み込みを並べて済ませてから、`Auth.gate`。動きを減らす設定では待たない） |
 | `js/update.js` | `Updater`（自動更新。`site/files.json` どおりに取ってきて照合し、プログラムのフォルダを入れ替える） |
 | `css/app.css` | 画面と印刷のスタイル。色は `:root` の変数。印刷用のクラスは `.p-page .p-title .p-meta .p-table .p-note .p-shade` |
 | `js/core.js` | ユーティリティ（`$ esc uid toHalf num digits reiwa nendoLabel todayISO`）、分類マスタ、`defaultSettings`、`blankData/normalizeData`、`Derive`（求人の派生値）、`Store`（保存）、`blankStudent/Students`、`Points`（校内選考ポイント）、`blankApplication/Apps/RESULTS` |
@@ -134,7 +137,7 @@
 
 ## 配布と自動更新（2026-12-16、v0.7.0）
 
-- 配布：`v` タグの push で `.github/workflows/release.yml` が、タグ＝`APP.version` と `site/files.json` が最新かを確かめ、`tools/build_zip.py` で `dist/就職選考統合管理2_v{版}.zip` を作って Releases に載せる。GitHub Pages（`pages.yml`）はやめた。
+- 配布：`v` タグの push で `.github/workflows/release.yml` が、タグ＝`APP.version` と `site/files.json` が最新かを確かめ、`tools/build_zip.py` で `dist/Polare 就職選考_v{版}.zip` を作って Releases に載せる。GitHub Pages（`pages.yml`）はやめた。
 - `site/files.json`（`tools/make_files_json.py`）：配るファイル（`起動.bat`・`はじめにお読みください.txt`・`site/` の下。`shared-data.js`・`download/`・`前の版/`・`.json` を除く）の一覧と、`sha256`・`size`。テキストは LF にそろえて数える（raw.githubusercontent.com が LF を返すため）。`起動.bat` は `eol:'crlf'`、説明書は `src:'tools/readme_template.txt'`・`eol`・`bom`・`fill:'version'` を当てたあとで数える（`Updater.transform` と同じ手順）。**ファイルを足す・変えたら、`python3 tools/make_files_json.py` を実行してコミットする**（CI の `--check` と `build_zip.py` が止まる）。
 - 自動更新（`js/update.js`、`Updater`）：管理者のログイン後に1日1回（`APP.key('updateCheckedAt')`）`api.github.com/.../releases/latest` を確かめ（404・403・通信エラーは黙ってやめる）、新しければ上の帯（`#updateBox`）とホームで知らせる。［更新する］で `raw.githubusercontent.com/{REPO}/{タグ}/{src か path}` を全部取ってきて照合し、1つでも違えば何も書かない。合えば `前の版/` に写し、`updateHalf` の印を付けて書き換え、一覧から消えたファイルを消す。プログラムのフォルダ（`起動.bat` と `site` が入ったフォルダ）のハンドルは IndexedDB の `programDir`。書いている間は `更新中.txt`（10分以内なら `busy`）。途中で止まったら、次のログインで［前の版に戻す］（`Updater.rollback`）。
 - 閲覧側：F3 の `version` がプログラムより新しければ、同じ版について1回だけ開き直す（`Share.versionGate`、`sessionStorage`）。
@@ -210,7 +213,7 @@
 
 ## 配布（zip）
 
-- **作り方**：`python tools/build_zip.py`（プロジェクト直下）→ `dist/就職選考統合管理2_v{バージョン}.zip`（タグの push で CI も同じものを作り、Releases に載せる）。
+- **作り方**：`python tools/build_zip.py`（プロジェクト直下）→ `dist/Polare 就職選考_v{バージョン}.zip`（タグの push で CI も同じものを作り、Releases に載せる）。
   - **この PC では `python` が Windows のストア用ダミー（WindowsApps）に当たって失敗する**ことがある。実体は `%LocalAppData%\Python\bin\python.exe`（`.claude/launch.json` もこの実体のパスにしてある）。PATH や「アプリ実行エイリアス」の変更は、ユーザーの設定なので勝手に触らない。
   - バージョンは `site/js/core.js` の `APP.version`。配布のたびに上げる。
   - スクリプトが、JS の構文・index.html が読み込むファイルの存在・外部通信の有無・配布してはいけない種類のファイル（json／Excel／Word／CSV／PDF）を確かめてから作る。

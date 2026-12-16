@@ -962,3 +962,26 @@ details.card-fold > .card { margin: 0 16px 14px; padding: 12px 0 0; }
 .top-update { display: flex; align-items: center; gap: 6px; }
 .upd-msg { font-size: 12px; font-weight: 700; color: var(--accent); }
 .upd-msg.upd-warn { color: var(--warn); }
+
+/* ---------- 起動アニメーション（js/boot.js）：北極星がゆっくり灯り、名前が浮かぶ ---------- */
+#splash {
+  position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: radial-gradient(ellipse at 50% 40%, #1d3550 0%, #0f1d2c 60%, #0a1420 100%); color: #e8eef5;
+  transition: opacity .35s ease;
+}
+#splash.splash-out { opacity: 0; pointer-events: none; }
+.splash-star { position: relative; width: 64px; height: 64px; animation: splash-star .9s ease-out both; }
+.splash-core { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 12px 4px rgba(190, 220, 255, .75), 0 0 36px 12px rgba(120, 170, 230, .35); animation: splash-glow 1.8s ease-in-out .5s infinite alternate; }
+.splash-ray { position: absolute; left: 50%; top: 50%; background: linear-gradient(90deg, transparent, rgba(220, 235, 255, .9), transparent); }
+.splash-ray-h { width: 64px; height: 1.5px; margin: -.75px 0 0 -32px; }
+.splash-ray-v { width: 1.5px; height: 64px; margin: -32px 0 0 -.75px; background: linear-gradient(180deg, transparent, rgba(220, 235, 255, .9), transparent); }
+.splash-name { font-size: 30px; font-weight: 300; letter-spacing: .3em; padding-left: .3em; animation: splash-rise .8s ease-out .2s both; }
+.splash-sub { font-size: 12px; letter-spacing: .2em; color: #9fb3c8; animation: splash-rise .8s ease-out .35s both; }
+@keyframes splash-star { from { opacity: 0; transform: scale(.6) rotate(-20deg); } to { opacity: 1; transform: none; } }
+@keyframes splash-glow { from { opacity: .85; } to { opacity: 1; transform: scale(1.15); } }
+@keyframes splash-rise { from { opacity: 0; transform: translateY(6px); letter-spacing: .45em; } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #splash, #splash * { animation: none !important; transition: none !important; } }
+@media print { #splash { display: none; } }
+.brand-sub { font-size: 11px; color: rgba(255, 255, 255, .7); }
+.auth-sub { margin: -6px 0 10px; font-size: 13px; color: var(--ink-3); }

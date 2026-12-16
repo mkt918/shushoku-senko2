@@ -3,8 +3,8 @@
  "files": [
   {
    "path": "site/css/app.css",
-   "sha256": "58b471d5f1c6cb0eb077ac30e9ee9861e4fa7ef2b78672616027ce3f97e3749a",
-   "size": 61975
+   "sha256": "8dad0759cd9d85ddce03f6050f34996afd4dab24ac50743b85bc0f87325dcf98",
+   "size": 64146
   },
   {
    "path": "site/icon.ico",
@@ -13,18 +13,18 @@
   },
   {
    "path": "site/index.html",
-   "sha256": "7d43ab9ac63473a1e33658b46e158a30c6a8e646619c4305727bee2a6cfe5a93",
-   "size": 2990
+   "sha256": "e7d19b998dffbbf0493af254b8f5a45b658947c7a2bfcfde13cc57c1ff9be6e6",
+   "size": 3512
   },
   {
    "path": "site/js/app.js",
-   "sha256": "c7e512ba6bb065ca16ffaa99f1d0c53b1da233bcc508d48e24f30cf1c4981c78",
-   "size": 3747
+   "sha256": "7f83c34dc82b202956b38d3d24817a24febdebb4948c7931ac9038aa33b01518",
+   "size": 3865
   },
   {
    "path": "site/js/auth.js",
-   "sha256": "806797f9de2bdc3b19e8d43851f7b89e8a16a8cd529de06077bbf2b75d417b0a",
-   "size": 8555
+   "sha256": "9d973d363bd54d158886130cedea87240642c52c8da45a55345a4671dc7de9ba",
+   "size": 8764
   },
   {
    "path": "site/js/autosave.js",
@@ -35,6 +35,11 @@
    "path": "site/js/backup.js",
    "sha256": "a5186f4205417f5203279c36ad8ebc59bc7c03e4762117861928bda66e5763c8",
    "size": 5244
+  },
+  {
+   "path": "site/js/boot.js",
+   "sha256": "16754e27bb8260bd6a740d374cb9d9bcef12b31202657b16891b449ee6844ad7",
+   "size": 2357
   },
   {
    "path": "site/js/core.js",
@@ -68,8 +73,8 @@
   },
   {
    "path": "site/js/pages/dashboard.js",
-   "sha256": "9d0c7ca28fc267ba213865838b97976c0b12761fd0472ae6043e829d93b70f9e",
-   "size": 10602
+   "sha256": "8a67c71474b491111e9a176b3eaff7af1d282feb0b8f438f59c86ba8613f3818",
+   "size": 10596
   },
   {
    "path": "site/js/pages/docset.js",
@@ -83,8 +88,8 @@
   },
   {
    "path": "site/js/pages/manual.js",
-   "sha256": "91214b74d837c41a2e0c5af0640bce2a5a888c632c7e8bea3f06c154421a5559",
-   "size": 25390
+   "sha256": "697de0491497cf444d57bcff92f83ca0adb2f29328c24f309c14a9998d5b18f7",
+   "size": 25384
   },
   {
    "path": "site/js/pages/outcomes.js",
@@ -148,8 +153,8 @@
   },
   {
    "path": "site/js/share.js",
-   "sha256": "a8dfa95af881f17559561b8a14e7b920c3d9831040c447a19a4ee1a1c38b80b8",
-   "size": 11479
+   "sha256": "09eaeaf0a1a42f012ca375da47f60ee1082bb07b941ef0c2da452d8c0fa8b9d9",
+   "size": 11557
   },
   {
    "path": "site/js/slides-css.js",
@@ -168,8 +173,8 @@
   },
   {
    "path": "site/js/ui.js",
-   "sha256": "d71b303833bca1f455fa2b1d736371345fa326fc1cf3b43bd86a461bb1304e1d",
-   "size": 19567
+   "sha256": "c046081750d256f02d92e811631ff318d9070720392ec94dc2c97efd89c754d0",
+   "size": 19548
   },
   {
    "path": "site/js/update.js",
@@ -208,8 +213,8 @@
   },
   {
    "path": "site/閲覧.html",
-   "sha256": "fd470bfa6d7042b3d54af7c353bb1874d1c7a85c7fe7e67fe68dd8fcde3bfe28",
-   "size": 384
+   "sha256": "b5485bf28ca05d69bbf4447bb255447535c2dcd4caa95798be1179f656f15611",
+   "size": 378
   },
   {
    "path": "はじめにお読みください.txt",
@@ -217,14 +222,14 @@
    "eol": "crlf",
    "bom": true,
    "fill": "version",
-   "sha256": "1c8129c4e68877178c1ca4b792fa43d8aada34198330329a1ebf0c9b306c8731",
-   "size": 7853
+   "sha256": "13808f9a2637fe0622194f3b3203b7150fb917ec53edac10b7f313a95c642c79",
+   "size": 7913
   },
   {
    "path": "起動.bat",
    "eol": "crlf",
-   "sha256": "6b0725e6abb74054740f6e31b7630de0dc7979ad698d563465358a01456996cf",
-   "size": 2909
+   "sha256": "057061f952562e3ebd5f281982066a050a9a08a945e113951ede5a96e14d7dcf",
+   "size": 2892
   }
  ]
 }

@@ -45,7 +45,8 @@ const Auth = {
         Store.restored = saved;
         return 'admin';
       }
-      const sh = await Share._load();
+      const pre = Share.preloaded; Share.preloaded = null;    // 起動アニメーションのあいだに読んでおいたもの（最初の1回だけ使う）
+      const sh = pre || await Share._load();
       if (!sh || !Crypt.isEnc(sh.payload)) continue;
       const o = await this.open(sh.payload, pass);
       if (!o) continue;
@@ -109,7 +110,8 @@ const Auth = {
     el.innerHTML = `
       <form class="auth-box" autocomplete="off">
         <div class="auth-mark">就</div>
-        <h1>就職選考 統合管理</h1>
+        <h1>Polare</h1>
+        <p class="auth-sub">就職選考 統合管理</p>
         <p class="auth-lead">${lead}</p>
         <input type="password" id="loginPw" aria-label="パスワード" autocomplete="off" autofocus>
         <button type="submit" class="btn btn-primary" id="loginGo">開く</button>

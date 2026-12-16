@@ -3,15 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>就職選考 統合管理</title>
+<title>Polare 就職選考</title>
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+<!-- 起動アニメーション（js/boot.js。1秒ほどのあいだに下準備をして、ログイン画面に移る） -->
+<div id="splash" role="status" aria-label="起動しています">
+  <div class="splash-star"><span class="splash-ray splash-ray-v"></span><span class="splash-ray splash-ray-h"></span><span class="splash-core"></span></div>
+  <div class="splash-name">Polare</div>
+  <div class="splash-sub">就職選考 統合管理</div>
+</div>
 <div class="app">
   <aside class="side no-print">
     <div class="brand">
       <span class="brand-mark">就</span>
-      <div><div class="brand-name">就職選考 統合管理</div><div class="brand-year" id="yearLabel"></div></div>
+      <div><div class="brand-name">Polare</div><div class="brand-sub">就職選考 統合管理</div><div class="brand-year" id="yearLabel"></div></div>
     </div>
     <nav id="nav" aria-label="画面"></nav>
   </aside>
@@ -50,6 +56,7 @@
 <script src="js/backup.js"></script>
 <script src="js/share.js"></script>
 <script src="js/update.js"></script>
+<script src="js/boot.js"></script>
 <script src="js/survey.js"></script>
 <script src="js/history.js"></script>
 <script src="js/outcomes.js"></script>

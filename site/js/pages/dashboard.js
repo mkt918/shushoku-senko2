@@ -85,7 +85,7 @@ Pages.register({
       ${Updater.available && Auth.role === 'admin' ? `<div class="notice notice-info" id="dashUpdate"><b>新しい版 v${esc(Updater.available.version)} があります。</b> 区切りのよいところで更新してください（データは書き換えません）。 <button class="btn btn-sm btn-primary" id="dashUpdateGo">更新する</button></div>` : ''}
 
       ${localStorage.getItem(APP.key('pinTip')) ? '' : `<div class="notice notice-info" id="pinTip">
-        <b>タスクバーから開けるようにしておくと便利です。</b> デスクトップの「就職選考統合管理2」のアイコンを右クリックし、［タスクバーにピン留めする］を選んでください（スタートメニューにも入っています）。
+        <b>タスクバーから開けるようにしておくと便利です。</b> デスクトップの「Polare 就職選考」のアイコンを右クリックし、［タスクバーにピン留めする］を選んでください（スタートメニューにも入っています）。
         <button class="btn btn-sm" id="pinTipClose">わかった</button>
       </div>`}
 

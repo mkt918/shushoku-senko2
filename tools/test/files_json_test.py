@@ -78,9 +78,9 @@ class T(unittest.TestCase):
     def test_zip_name_and_readme_matches_list(self):
         M.write(self.d)
         out = Z.build(self.d, os.path.join(self.d, 'dist'))
-        self.assertTrue(os.path.basename(out).startswith('就職選考統合管理2_v9.8.7'))
+        self.assertTrue(os.path.basename(out).startswith('Polare 就職選考_v9.8.7'))
         z = zipfile.ZipFile(out)
-        readme = z.read('就職選考統合管理2/はじめにお読みください.txt')
+        readme = z.read('Polare 就職選考/はじめにお読みください.txt')
         self.assertEqual(hashlib.sha256(readme).hexdigest(), self.ent()['はじめにお読みください.txt']['sha256'])
 
 

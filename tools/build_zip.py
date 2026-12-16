@@ -6,7 +6,7 @@
 - 入れるもの：site/（プログラム）、起動.bat、はじめにお読みください.txt、docs/（設計書など）
 - 入れないもの：旧 Excel/Word、.claude、tools、dist、データ（JSON）など
 - 作る前に JS の構文と、index.html が読み込むファイルの存在を確かめる
-- 出力：dist/就職選考統合管理2_v{バージョン}.zip（フォルダ「就職選考統合管理2」が1つ入る）
+- 出力：dist/Polare 就職選考_v{バージョン}.zip（フォルダ「Polare 就職選考」が1つ入る）
 - site/files.json（配るファイルの一覧）が最新でなければ止める（tools/make_files_json.py）
 """
 import os, re, subprocess, sys, zipfile, shutil
@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_files_json as M
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-NAME = '就職選考統合管理2'
+NAME = 'Polare 就職選考'
 
 DOCS = ['パッチノート.md', '設計書.md', '00_設計プラン.md', 'CLAUDE.md']
 BAD_EXT = {'.json', '.xlsx', '.xlsm', '.xls', '.docx', '.csv', '.log', '.pdf'}

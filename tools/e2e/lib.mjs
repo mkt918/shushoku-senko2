@@ -35,14 +35,17 @@ export async function launch({ site, width = 1366, height = 800 } = {}) {
     pending.set(id, { method, res: v => { clearTimeout(t); res(v); }, rej: e => { clearTimeout(t); rej(e); } });
     ws.send(JSON.stringify({ id, method, params }));
   });
-  const log = [], external = [], dialogs = [];
+  const log = [], external = [], dialogs = [], urls = new Map();
+  // 公開データ（shared-data.js）は、公開する前は無いのが正常。読み込みの失敗を数えない
+  const expectedMissing = u => /\/shared-data\.js(\?|$)/.test(u || '');
   listeners.push(m => {
     const p = m.params;
     if (m.method === 'Runtime.consoleAPICalled' && ['error', 'warning', 'assert'].includes(p.type)) log.push(`console.${p.type}: ` + p.args.map(a => a.value ?? a.description ?? '').join(' ').slice(0, 300));
     if (m.method === 'Runtime.exceptionThrown') log.push('例外: ' + (p.exceptionDetails.exception?.description || p.exceptionDetails.text).slice(0, 900));
-    if (m.method === 'Log.entryAdded' && ['error', 'warning'].includes(p.entry.level)) log.push(`log.${p.entry.level}: ${p.entry.text} ${p.entry.url || ''}`.slice(0, 300));
+    if (m.method === 'Network.requestWillBeSent') urls.set(p.requestId, p.request.url);
+    if (m.method === 'Log.entryAdded' && ['error', 'warning'].includes(p.entry.level) && !expectedMissing(p.entry.url)) log.push(`log.${p.entry.level}: ${p.entry.text} ${p.entry.url || ''}`.slice(0, 300));
     if (m.method === 'Network.requestWillBeSent' && /^(https?|wss?):/.test(p.request.url) && !/^http:\/\/(127\.0\.0\.1|localhost)/.test(p.request.url)) external.push(p.request.url);
-    if (m.method === 'Network.loadingFailed' && !p.canceled) log.push('読み込み失敗: ' + p.errorText);
+    if (m.method === 'Network.loadingFailed' && !p.canceled && !expectedMissing(urls.get(p.requestId))) log.push('読み込み失敗: ' + p.errorText);
     if (m.method === 'Page.javascriptDialogOpening') { dialogs.push(p.type + ': ' + p.message); send('Page.handleJavaScriptDialog', { accept: true }).catch(() => {}); }
   });
   await send('Runtime.enable'); await send('Page.enable'); await send('Log.enable'); await send('Network.enable'); await send('DOM.enable');

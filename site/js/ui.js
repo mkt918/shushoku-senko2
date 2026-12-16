@@ -30,7 +30,7 @@ const UI = {
     const view = $('#view');
     view.innerHTML = '';
     if (!pos) { view.scrollTop = 0; window.scrollTo(0, 0); }
-    document.title = `${page.title}｜就職選考 統合管理`;
+    document.title = `Polare｜${page.title}`;
     if (page.ready === false) {
       view.innerHTML = `
         <div class="page-head"><h1>${esc(page.title)}</h1></div>

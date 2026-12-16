@@ -16,7 +16,8 @@ const Share = {
   POLL: 30 * 1000,                 // 閲覧側が新しさを確かめる間隔（ミリ秒）
   get viewer() { return Auth.role === 'viewer'; },
   crypt: null,                     // 閲覧側：ログインで作った鍵（閲覧のパスワード）
-  first: null,                     // 閲覧側：ログインで開いた最初のデータ { sh, data }
+  first: null,
+  preloaded: null,                 // 起動のときに読んでおいた公開データ（boot.js）                     // 閲覧側：ログインで開いた最初のデータ { sh, data }
   savedAt: '',                     // 閲覧側：いま見ているデータが公開された時刻
   lastAt: '',                      // 編集側：このセッションで最後に公開した時刻
   _text: '',                       // 閲覧側：いま見ているデータ（元に戻す用）
@@ -84,7 +85,7 @@ const Share = {
     }
     const at = new Date().toISOString();
     const payload = JSON.stringify(await Crypt.encrypt(Store.data, vc));
-    const text = `/* 就職選考 統合管理：共有データ（閲覧用。閲覧のパスワードで暗号化）。編集しないでください */\nwindow.SHARED_DATA={"savedAt":${JSON.stringify(at)},"version":${JSON.stringify(APP.version)},"payload":${payload}};\n`;
+    const text = `/* Polare 就職選考：共有データ（閲覧用。閲覧のパスワードで暗号化）。編集しないでください */\nwindow.SHARED_DATA={"savedAt":${JSON.stringify(at)},"version":${JSON.stringify(APP.version)},"payload":${payload}};\n`;
     try {
       const fh = await h.getFileHandle(this.FILE, { create: true });
       const w = await fh.createWritable();
@@ -146,7 +147,7 @@ const Share = {
   /** 閲覧モードの起動（app.js から）。最初のデータが読めたら画面を出し、あとは定期的に確かめる */
   async boot() {
     document.body.classList.add('view-only');
-    document.title = '閲覧｜就職選考 統合管理';
+    document.title = 'Polare｜閲覧';
     this._bar();
     try {
       const f = this.first; this.first = null;

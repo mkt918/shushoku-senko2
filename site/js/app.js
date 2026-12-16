@@ -56,4 +56,4 @@ function main(role) {
   if (role === 'admin' && Store.restored) UI.toast('前回の作業内容を復元しました' + (Store.dirty ? '（ファイルには未保存です）' : ''), Store.dirty ? 'warn' : 'ok');
 }
 
-Auth.gate(main);
+Boot.start().then(() => Auth.gate(main));   // 起動アニメーションのあいだに下準備をしてから、ログイン画面

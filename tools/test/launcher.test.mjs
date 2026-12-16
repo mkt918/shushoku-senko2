@@ -25,6 +25,12 @@ t('bat-test-before-shortcut', () => {
 t('bat-shortcut-places', () => {
   for (const s of ["GetFolderPath('Programs')", "GetFolderPath('Desktop')", 'icon.ico', 'CreateShortcut']) assert.ok(txt.includes(s), s + ' がない');
 });
+t('shortcut-name', () => {
+  const m = txt.match(/\$n=\('([^']*)'\+\(-join \[char\[\]\]\(([^)]*)\)\)\)\+'([^']*)'/);
+  assert.ok(m, 'ショートカットの名前を組み立てる式がない');
+  const name = m[1] + String.fromCharCode(...m[2].split(',').map(s => parseInt(s, 16))) + m[3];
+  assert.strictEqual(name, 'Polare 就職選考.lnk');
+});
 t('icon-sizes', () => {
   const ico = fs.readFileSync(ROOT + 'site/icon.ico');
   assert.strictEqual(ico.readUInt16LE(2), 1, 'ICO ではない');
