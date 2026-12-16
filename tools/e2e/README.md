@@ -15,3 +15,15 @@
 | `visual.mjs` → `python montage.py "<画像>/pc-*.png" <出力> 0.4 1660` | PC・スマホ縦横の幅の崩れと画像 |
 
 `print.mjs` と `visual.mjs` の出力先は、省くと一時フォルダの `shushoku-e2e`。`sheet.py` と `montage.py` には PyMuPDF と Pillow が要る。
+
+## Linux（Chromium）で動かすとき
+
+Edge がない環境では、ブラウザの場所を `E2E_BROWSER`、足す引数を `E2E_ARGS`（空白区切り）で渡す。root で動かす Chromium には `--no-sandbox` が要る。
+
+```bash
+export E2E_BROWSER=/path/to/chrome E2E_ARGS="--no-sandbox --disable-background-networking --disable-component-update"
+```
+
+## 合否を返すテスト（`tools/test/`）
+
+`node tools/test/run.mjs [名前の一部]` で `tools/test/*.test.mjs` を順に流し、1つでも失敗すると終了コード 1。1つのファイルは `suite(名前, async ({ check }) => …)`（`t.mjs`）で書き、`check(見出し, ページで実行する JS, 期待する戻り値)` で比べる。

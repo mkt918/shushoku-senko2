@@ -12,7 +12,8 @@ export const sleep = ms => new Promise(r => setTimeout(r, ms));
 export async function launch({ site, width = 1366, height = 800 } = {}) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-prof-'));
   const exe = process.env.E2E_BROWSER || EDGES.find(p => fs.existsSync(p));
-  const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', `--window-size=${width},${height}`, '--lang=ja', 'about:blank'], { stdio: 'ignore' });
+  const extra = (process.env.E2E_ARGS || '').split(/\s+/).filter(Boolean);
+  const proc = spawn(exe, [...extra, '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', `--window-size=${width},${height}`, '--lang=ja', 'about:blank'], { stdio: 'ignore' });
   const portFile = path.join(profile, 'DevToolsActivePort');
   for (let i = 0; i < 100 && !fs.existsSync(portFile); i++) await sleep(100);
   await sleep(200);

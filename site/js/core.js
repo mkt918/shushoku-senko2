@@ -6,7 +6,9 @@
 const APP = {
   version: '0.6.3',
   schema: 1,
-  storageKey: 'shushoku-senko:autosave',
+  prefix: 'shushoku-senko2',           // ブラウザ内の保存の名前の頭（元のツール shushoku-senko と混ざらないように）
+  get storageKey() { return this.key('autosave'); },
+  key(name) { return this.prefix + ':' + name; },
 };
 
 /* ---------- 小さなユーティリティ ---------- */
@@ -622,7 +624,7 @@ const Store = {
     info(`ブラウザ：${/Edg\//.test(navigator.userAgent) ? 'Edge' : /Chrome\//.test(navigator.userAgent) ? 'Chrome' : /Firefox\//.test(navigator.userAgent) ? 'Firefox' : /Safari\//.test(navigator.userAgent) ? 'Safari' : '不明'}`);
     (window.showSaveFilePicker ? ok : ng)(`ファイルを作る機能（showSaveFilePicker）：${window.showSaveFilePicker ? 'あります' : 'ありません（このブラウザでは、保存のたびに新しいファイルがダウンロードされます。Edge か Chrome を使ってください）'}`);
     (window.isSecureContext ? ok : ng)(`安全な環境：${window.isSecureContext ? 'はい' : 'いいえ'}`);
-    try { localStorage.setItem('shushoku-senko:test', '1'); localStorage.removeItem('shushoku-senko:test'); ok('ブラウザへの一時保存：書き込めます'); } catch (e) { ng('ブラウザへの一時保存：書き込めません（' + (e.name || e.message) + '）。閉じると、保存していない内容が消えます'); }
+    try { localStorage.setItem(APP.key('test'), '1'); localStorage.removeItem(APP.key('test')); ok('ブラウザへの一時保存：書き込めます'); } catch (e) { ng('ブラウザへの一時保存：書き込めません（' + (e.name || e.message) + '）。閉じると、保存していない内容が消えます'); }
     info(`いまの保存先：${this.fileHandle ? '「' + this.fileName + '」に上書きします' : '決まっていません（上書き保存のとき、保存先を選びます）'}`);
     if (window.showSaveFilePicker) {
       try {

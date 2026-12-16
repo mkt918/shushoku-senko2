@@ -14,7 +14,7 @@ const Watch = {
   /* ---------- フォルダのハンドルの保存（IndexedDB） ---------- */
   _db() {
     return new Promise((resolve, reject) => {
-      const r = indexedDB.open('shushoku-senko', 1);
+      const r = indexedDB.open(APP.prefix, 1);
       r.onupgradeneeded = () => r.result.createObjectStore('handles');
       r.onsuccess = () => resolve(r.result);
       r.onerror = () => reject(r.error);

@@ -14,7 +14,7 @@
 const Auth = {
   SALT: 'shushoku-senko:v1:',
   PASS_HASH: 'b94f4a0c3bb90f408c75d467b3b3522bce35ce276c18794e0c8ddbeb7b6ccd1d',
-  KEY: 'shushoku-senko:auth',
+  KEY: APP.key('auth'),
 
   /** SHA-256（外部部品なし。file:// でも動くよう、自前の実装を使う） */
   sha256(msg) {
@@ -60,7 +60,7 @@ const Auth = {
 
   /** 起動のパスワードを入れたときの文字列（メモリだけ。保存しない）。暗号化のパスワードとして最初に試す */
   pw: null,
-  ENC_KEY: 'shushoku-senko:encOn',
+  ENC_KEY: APP.key('encOn'),
   /** データの暗号化を使っているか（使っているあいだは、起動のたびにパスワードを聞き、それで暗号化も開く） */
   encOn() { try { return localStorage.getItem(this.ENC_KEY) === '1'; } catch (e) { return false; } },
   encFlag(on) { try { if (on) localStorage.setItem(this.ENC_KEY, '1'); else localStorage.removeItem(this.ENC_KEY); } catch (e) { /* 何もしない */ } },
