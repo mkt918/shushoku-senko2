@@ -24,11 +24,13 @@ goto rundefault
 
 :runedge
 start "" "%EDGE%" --app="%URL%"
-exit /b 0
+set "SC_EXE=%EDGE%"
+goto shortcut
 
 :runchrome
 start "" "%CHROME%" --app="%URL%"
-exit /b 0
+set "SC_EXE=%CHROME%"
+goto shortcut
 
 :rundefault
 start "" "%PAGE%"
@@ -44,7 +46,10 @@ goto rundefault
 
 :plainedge
 start "" "%EDGE%" "%PAGE%"
-exit /b 0
+set "SC_EXE=%EDGE%"
+set "SC_URL=%PAGE%"
+set "SC_PLAIN=1"
+goto shortcut
 
 :plaintest
 echo "%PAGE%"
@@ -52,6 +57,15 @@ exit /b 0
 
 :test
 echo "%URL%"
+exit /b 0
+
+:shortcut
+rem Create (or update) the Start menu and desktop shortcuts with the app icon. Never stops the app from starting.
+rem The shortcut name is Japanese, so PowerShell builds it from character codes (this file must stay ASCII).
+if not defined SC_URL set "SC_URL=%URL%"
+set "SC_ICON=%~dp0site\icon.ico"
+set "SC_DIR=%~dp0"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$q=[char]34; $n=(-join [char[]](0x5c31,0x8077,0x9078,0x8003,0x7d71,0x5408,0x7ba1,0x7406))+'2.lnk'; $w=New-Object -ComObject WScript.Shell; $a=if($env:SC_PLAIN){$q+$env:SC_URL+$q}else{'--app='+$q+$env:SC_URL+$q}; $i=$env:SC_ICON+',0'; foreach($f in @([Environment]::GetFolderPath('Programs'),[Environment]::GetFolderPath('Desktop'))){ $p=Join-Path $f $n; $s=$w.CreateShortcut($p); if($s.TargetPath -ne $env:SC_EXE -or $s.Arguments -ne $a -or $s.IconLocation -ne $i){ $s.TargetPath=$env:SC_EXE; $s.Arguments=$a; $s.IconLocation=$i; $s.WorkingDirectory=$env:SC_DIR; $s.Save() } }" >nul 2>&1
 exit /b 0
 
 :nofile

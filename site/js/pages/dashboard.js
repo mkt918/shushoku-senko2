@@ -78,10 +78,15 @@ Pages.register({
 
       ${!d.settings.school.name ? '<div class="notice notice-info"><b>最初に、<a href="#/settings">設定</a>で学校情報を入力してください。</b> 学校名・住所・電話・校長名・進路指導主事名・管内の市町などが、帳票や様式13に入ります。保存したデータファイルを開くと、そこに入っている学校情報が使われます。</div>' : ''}
 
-      ${neverSaved ? `<div class="notice notice-warn">
-        <b>まだデータファイルに保存していません。</b> 入力内容はこのブラウザに一時保存されていますが、PCの入れ替えやブラウザの掃除で消えることがあります。
-        右上の「名前を付けて保存」で、共有しない場所（USB など）に保存してください。
+      ${neverSaved && !Store.readOnly ? `<div class="notice notice-warn">
+        <b>保存先のデータファイルがまだ決まっていません。</b> 入力内容はこのブラウザに一時保存されていますが、PCの入れ替えやブラウザの掃除で消えることがあります。
+        上の帯の［保存先を決める］で、SharePoint の同期フォルダの中に保存してください。以後は自動で保存されます。
       </div>` : ''}
+
+      ${localStorage.getItem(APP.key('pinTip')) ? '' : `<div class="notice notice-info" id="pinTip">
+        <b>タスクバーから開けるようにしておくと便利です。</b> デスクトップの「就職選考統合管理2」のアイコンを右クリックし、［タスクバーにピン留めする］を選んでください（スタートメニューにも入っています）。
+        <button class="btn btn-sm" id="pinTipClose">わかった</button>
+      </div>`}
 
       <div class="stats">
         <a class="stat" href="#/jobs"><span class="stat-label">求人票</span><span class="stat-val">${d.jobs.length}</span><span class="stat-unit">件</span></a>
@@ -125,6 +130,8 @@ Pages.register({
         <p class="help">ダウンロードした zip は、右クリック →［プロパティ］→［許可する］にチェックを入れてから展開してください。zip の中のまま「起動.bat」を開くと動きません。</p>
       </section>` : ''}`;
 
+    const pin = $('#pinTipClose', view);
+    if (pin) pin.addEventListener('click', () => { localStorage.setItem(APP.key('pinTip'), '1'); $('#pinTip', view).hidden = true; });
     $$('[data-task]', view).forEach(cb => cb.addEventListener('change', () => {
       if (cb.checked) d.tasks[cb.dataset.task] = true; else delete d.tasks[cb.dataset.task];
       Store.changed();
