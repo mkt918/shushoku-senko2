@@ -29,3 +29,5 @@ shared-data.js
 *.pdf
 *.zip
 *.log
+__pycache__/
+*.pyc
