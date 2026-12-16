@@ -958,3 +958,4 @@ details.card-fold > .card { margin: 0 16px 14px; padding: 12px 0 0; }
 .role-viewer { background: var(--line); color: var(--ink-2); }
 .auth-more { margin-top: 14px; }
 .auth-more .btn-row { display: flex; flex-direction: column; gap: 8px; }
+.save-act .btn { margin-left: 4px; }

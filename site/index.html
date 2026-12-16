@@ -22,11 +22,12 @@
         <span class="file-label">データファイル</span>
         <span class="file-name" id="fileName"></span>
         <span class="save-state" id="saveState"></span>
+        <span class="save-act" id="saveAct"></span>
       </div>
       <div class="top-role" id="roleBox"></div>
       <div class="top-actions">
         <button class="btn btn-sm" id="btnOpen">開く</button>
-        <button class="btn btn-sm btn-primary" id="btnSave" title="Ctrl+S">上書き保存</button>
+        <button class="btn btn-sm btn-primary" id="btnSave" title="Ctrl+S">今すぐ保存</button>
         <button class="btn btn-sm" id="btnSaveAs">名前を付けて保存</button>
       </div>
     </header>
@@ -41,6 +42,7 @@
 <script src="lib/xlsx.full.min.js"></script>
 <script src="lib/pptxgen.bundle.js"></script>
 <script src="js/core.js"></script>
+<script src="js/autosave.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/excel.js"></script>
 <script src="js/watch.js"></script>

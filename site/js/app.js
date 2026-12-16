@@ -4,7 +4,6 @@
    ============================================================ */
 function main(role) {
   if (!Store.data) Store.data = blankData();      // 閲覧は、共有データを読み込むまで空のデータで画面を作る
-  if (role === 'admin' && Store.fileName) Store.restoreHandle();   // 前回のファイルに、そのまま上書き保存できるように
   UI.renderNav();
   UI.renderFileBar();
   Store.on(() => UI.renderFileBar());
@@ -52,6 +51,7 @@ function main(role) {
 
   UI.renderRole();
   if (role === 'viewer') Share.boot(); else UI.route();   // 閲覧専用は、共有データを読み込んでから画面を出す
+  if (role === 'admin') guard(() => AutoSave.onLogin());   // 保存先を戻し、ファイルのほうが新しければ読み直す
   if (role === 'admin' && Store.restored) UI.toast('前回の作業内容を復元しました' + (Store.dirty ? '（ファイルには未保存です）' : ''), Store.dirty ? 'warn' : 'ok');
 }
 

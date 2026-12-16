@@ -489,6 +489,7 @@ const Store = {
   _timer: null,
   readOnly: false,    // 閲覧専用（閲覧でログインしたとき。auth.js が設定する）
   restored: null,     // ログインで復元した一時保存（app.js が知らせる）
+  fileStamp: null,    // 最後に読んだ・書いたデータファイルの印 { lastModified, size, hash }（autosave.js）
 
   on(fn) { this.listeners.push(fn); },
   emit() { this.listeners.forEach(fn => fn()); },
@@ -501,6 +502,7 @@ const Store = {
     clearTimeout(this._timer);
     this._timer = setTimeout(() => this._writeAutosave(), 400);
     this.emit();
+    if (typeof AutoSave !== 'undefined') AutoSave.touch();   // ファイルへの自動保存
   },
 
   _readAutosave() {
@@ -509,7 +511,7 @@ const Store = {
   },
   _writeAutosave() {
     if (this.readOnly) return;
-    const meta = { savedAt: new Date().toISOString(), fileName: this.fileName, dirty: this.dirty };
+    const meta = { savedAt: new Date().toISOString(), fileName: this.fileName, dirty: this.dirty, fileStamp: this.fileStamp || null };
     if (this.crypt) {                   // 暗号化の設定があるときは、一時保存も暗号化する
       const c = this.crypt;
       Crypt.encrypt(this.data, c).then(w => {
@@ -542,6 +544,8 @@ const Store = {
     this.fileName = fileName;
     this.fileHandle = handle;
     if (handle) this._remember(handle); else this._forgetHandle();
+    this.fileStamp = null;
+    if (typeof AutoSave !== 'undefined') AutoSave.reset();
     this.dirty = false;
     this._writeAutosave();
     this.emit();
@@ -640,7 +644,7 @@ const Store = {
     if (Crypt.isEnc(obj)) {
       if (!Crypt.ok()) throw new Error('このブラウザでは、暗号化したファイルを開けません（Edge／Chrome の新しい版を使ってください）。');
       const auto = await Auth.open(obj, Auth.pw);   // ログインのパスワードと同じなら、聞かずに開く
-      if (auto) { this.crypt = auto.c; Auth.pw = auto.pass; this.replace(auto.data, name, handle); return true; }
+      if (auto) { this.crypt = auto.c; Auth.pw = auto.pass; this.replace(auto.data, name, handle); if (handle) await AutoSave.remember(handle, text); return true; }
       for (;;) {
         const pass = await UI.askPassword({ title: 'パスワード', message: `「${name}」は暗号化されています。保存したときのパスワードを入れてください。` });
         if (pass == null) return false;
@@ -648,12 +652,14 @@ const Store = {
           const r = await Crypt.open(obj, pass);
           this.crypt = r.c; Auth.pw = pass;   // 先に鍵を持たせてから入れ替える（一時保存も暗号化される）
           this.replace(r.data, name, handle);
+          if (handle) await AutoSave.remember(handle, text);
           return true;
         } catch (e) { UI.toast('パスワードが違います', 'warn'); }
       }
     }
     // 暗号化していないファイル：暗号化は必須なので、いまの鍵（管理者のパスワード）のまま。鍵がなければ呼び出し側が決めさせる
     this.replace(obj, name, handle);
+    if (handle) await AutoSave.remember(handle, text);
     return true;
   },
 
@@ -671,33 +677,20 @@ const Store = {
   async save() { return this._tracked('上書き保存', () => this._save()); },
   async saveAs() { return this._tracked('名前を付けて保存', () => this._saveAs()); },
 
+  /** ［今すぐ保存］：保存先があれば自動保存の仕組みで今すぐ書く。なければ保存先を選ぶ */
   async _save() {
     this.lastMode = 'file';
     if (this.readOnly) return false;
-    if (this.fileHandle) {
-      try {
-        if (!await this._canWrite(this.fileHandle)) throw new Error('denied');
-        const body = await this._payload();
-        const w = await this.fileHandle.createWritable();
-        await w.write(body);
-        await w.close();
-        this._saved();
-        this._backup(body);
-        return true;
-      } catch (e) {
-        console.warn('上書き保存に失敗', e);
-        this._log('上書きに失敗：' + (e.name || '') + ' ' + (e.message || ''));
-        // 消えてしまう通知ではなく、理由が読めるダイアログで知らせる
-        const why = e.message === 'denied' ? 'このファイルへの書き込みが許可されませんでした。' : `${e.name || ''} ${e.message || ''}`.trim();
-        const pick = await UI.modal({
-          title: '上書き保存できませんでした',
-          body: `<p class="confirm-msg">「${esc(this.fileName)}」に書き込めませんでした。<br>理由：${esc(why)}</p><p class="sub">別のアプリでそのファイルを開いている・OneDrive などが同期している最中・保存先が読み取り専用、のときに起きます。しばらくしてからもう一度保存するか、別の場所に保存してください。</p>`,
-          buttons: [{ label: '閉じる', value: null }, { label: '別の場所に保存する', kind: 'primary', value: 'as' }],
-        });
-        if (pick !== 'as') return false;
-      }
-    }
-    return this.saveAs();
+    if (!this.fileHandle) return this.saveAs();
+    const ok = await AutoSave.flush();
+    if (ok || AutoSave.state === 'conflict' || AutoSave.state === 'denied') return ok;
+    // 書けなかった：消えてしまう通知ではなく、理由が読めるダイアログで知らせる
+    const pick = await UI.modal({
+      title: '保存できませんでした',
+      body: `<p class="confirm-msg">「${esc(this.fileName)}」に書き込めませんでした。<br>理由：${esc(AutoSave.error || '不明')}</p><p class="sub">別のアプリでそのファイルを開いている・OneDrive などが同期している最中・保存先が読み取り専用、のときに起きます。自動保存は少しあとにもう一度試します。急ぐときは、別の場所に保存してください。</p>`,
+      buttons: [{ label: '閉じる', value: null }, { label: '別の場所に保存する', kind: 'primary', value: 'as' }],
+    });
+    return pick === 'as' ? this.saveAs() : false;
   },
 
   async _saveAs() {
@@ -738,6 +731,8 @@ const Store = {
           this.fileHandle = h;
           this._remember(h);
           this.fileName = h.name;
+          AutoSave.reset();
+          await AutoSave.remember(h, body);
           this._saved();
           this._backup(body);
           return true;

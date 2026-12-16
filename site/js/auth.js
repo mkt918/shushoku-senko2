@@ -41,6 +41,7 @@ const Auth = {
         Store.data = normalizeData(o.data);
         Store.fileName = saved.fileName || '';
         Store.dirty = !!saved.dirty;
+        Store.fileStamp = saved.fileStamp || null;
         Store.restored = saved;
         return 'admin';
       }
