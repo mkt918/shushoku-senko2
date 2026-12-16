@@ -11,5 +11,11 @@ for (const f of files) {
   const r = spawnSync(process.execPath, [path.join(HERE, f)], { stdio: 'inherit' });
   if (r.status !== 0) bad.push(f);
 }
+// Python のテスト（*_test.py）も流す
+for (const f of fs.readdirSync(HERE).filter(f => f.endsWith('_test.py') && f.includes(only)).sort()) {
+  files.push(f);
+  const r = spawnSync('python3', [path.join(HERE, f)], { stdio: 'inherit' });
+  if (r.status !== 0) bad.push(f);
+}
 console.log(`\n${files.length - bad.length}/${files.length} files passed${bad.length ? '  FAILED: ' + bad.join(', ') : ''}`);
 process.exitCode = bad.length ? 1 : 0;

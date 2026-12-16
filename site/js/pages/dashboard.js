@@ -68,7 +68,6 @@ Pages.register({
     const decided = Apps.currents().filter(x => x.a.result === '内定').length;
     const neverSaved = !Store.fileName;
     const st = this.status();
-    const online = /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
     view.innerHTML = `
       <div class="page-head">
@@ -121,14 +120,7 @@ Pages.register({
           <li>生徒の個人情報を含むため、保存先は校内の決められた場所（または USB）にしてください。</li>
           <li>作業の終わりには右上の「上書き保存」（Ctrl+S）を押してください。</li>
         </ul>
-      </section>
-
-      ${online ? `<section class="card card-quiet">
-        <h2>配布用の zip（USB・インターネットのない PC 用）</h2>
-        <p>このサイト一式（プログラムと説明書。<b>データは入っていません</b>）を zip でダウンロードできます。展開して「起動.bat」をダブルクリックすると、インターネットなしで使えます。</p>
-        <p><a class="btn btn-primary" href="download/shushoku-senko.zip" download>zip をダウンロード（v${esc(APP.version)}）</a></p>
-        <p class="help">ダウンロードした zip は、右クリック →［プロパティ］→［許可する］にチェックを入れてから展開してください。zip の中のまま「起動.bat」を開くと動きません。</p>
-      </section>` : ''}`;
+      </section>`;
 
     const pin = $('#pinTipClose', view);
     if (pin) pin.addEventListener('click', () => { localStorage.setItem(APP.key('pinTip'), '1'); $('#pinTip', view).hidden = true; });

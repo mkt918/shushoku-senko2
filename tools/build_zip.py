@@ -6,15 +6,16 @@
 - 入れるもの：site/（プログラム）、起動.bat、はじめにお読みください.txt、docs/（設計書など）
 - 入れないもの：旧 Excel/Word、.claude、tools、dist、データ（JSON）など
 - 作る前に JS の構文と、index.html が読み込むファイルの存在を確かめる
-- 出力：dist/就職選考統合管理_v{バージョン}.zip（フォルダ「就職選考統合管理」が1つ入る）
+- 出力：dist/就職選考統合管理2_v{バージョン}.zip（フォルダ「就職選考統合管理2」が1つ入る）
+- site/files.json（配るファイルの一覧）が最新でなければ止める（tools/make_files_json.py）
 """
-import os, re, subprocess, sys, zipfile, shutil, datetime
+import os, re, subprocess, sys, zipfile, shutil
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import make_files_json as M
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-NAME = '就職選考統合管理'
-VERSION = re.search(r"version:\s*'([\d.]+)'", open(os.path.join(ROOT, 'site/js/core.js'), encoding='utf-8').read()).group(1)
-OUT = os.path.join(ROOT, 'dist', f'{NAME}_v{VERSION}.zip')
-README_SRC = os.path.join(ROOT, 'tools', 'readme_template.txt')
+NAME = '就職選考統合管理2'
 
 DOCS = ['パッチノート.md', '設計書.md', '00_設計プラン.md', 'CLAUDE.md']
 BAD_EXT = {'.json', '.xlsx', '.xlsm', '.xls', '.docx', '.csv', '.log', '.pdf'}
@@ -25,8 +26,8 @@ def fail(msg):
     sys.exit(1)
 
 
-def check_site():
-    site = os.path.join(ROOT, 'site')
+def check_site(root=ROOT):
+    site = os.path.join(root, 'site')
     html = open(os.path.join(site, 'index.html'), encoding='utf-8').read()
     for ref in re.findall(r'(?:src|href)="([^"]+)"', html):
         if ref.startswith(('http', '#')):
@@ -51,39 +52,53 @@ def check_site():
                 print('注意：外部通信らしき記述があります →', f)
 
 
-def files():
+def files(root=ROOT):
     out = []
-    site = os.path.join(ROOT, 'site')
+    site = os.path.join(root, 'site')
     for dp, dn, fs in os.walk(site):
-        dn[:] = [d for d in dn if not d.startswith('.')]
+        dn[:] = [d for d in dn if not d.startswith('.') and d not in M.SKIP_DIRS]
         for f in fs:
             full = os.path.join(dp, f)
+            rel = os.path.relpath(full, root).replace(os.sep, '/')
+            if rel == M.LIST:
+                out.append((full, rel))
+                continue
             if os.path.splitext(f)[1].lower() in BAD_EXT or f == 'shared-data.js':
                 fail(f'配布に入れてはいけない種類のファイルがあります：{full}')
-            out.append((full, os.path.relpath(full, ROOT).replace(os.sep, '/')))
-    out.append((os.path.join(ROOT, '起動.bat'), '起動.bat'))
+            out.append((full, rel))
+    out.append((os.path.join(root, '起動.bat'), '起動.bat'))
     for d in DOCS:
-        out.append((os.path.join(ROOT, d), 'docs/' + d))
+        if os.path.exists(os.path.join(root, d)):
+            out.append((os.path.join(root, d), 'docs/' + d))
+    return out
+
+
+def build(root=ROOT, outdir=None):
+    """zip を作り、その場所を返す"""
+    ver = M.version(root)
+    if not M.check(root):
+        fail('site/files.json が古いです。python3 tools/make_files_json.py を実行してコミットしてください')
+    out = os.path.join(outdir or os.path.join(root, 'dist'), f'{NAME}_v{ver}.zip')
+    readme = M.transform(open(os.path.join(root, M.README['src']), 'rb').read(), M.README, ver)   # 一覧と同じ中身（自動更新と食い違わないように）
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    if os.path.exists(out):
+        os.remove(out)
+    n = 0
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+        for src, arc in files(root):
+            if not os.path.exists(src):
+                fail(f'ファイルがありません：{src}')
+            z.write(src, f'{NAME}/{arc}')
+            n += 1
+        z.writestr(f'{NAME}/{M.README["path"]}', readme)
+        n += 1
+    print(f'作成しました：{out}（{n} ファイル、{os.path.getsize(out) / 1024:.0f} KB）')
     return out
 
 
 def main():
     check_site()
-    date = datetime.date.today().isoformat()
-    readme = open(README_SRC, encoding='utf-8').read().replace('{VERSION}', f'v{VERSION}（{date}）').replace('\r\n', '\n').replace('\n', '\r\n')
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    if os.path.exists(OUT):
-        os.remove(OUT)
-    n = 0
-    with zipfile.ZipFile(OUT, 'w', zipfile.ZIP_DEFLATED) as z:
-        for src, arc in files():
-            if not os.path.exists(src):
-                fail(f'ファイルがありません：{src}')
-            z.write(src, f'{NAME}/{arc}')
-            n += 1
-        z.writestr(f'{NAME}/はじめにお読みください.txt', '﻿' + readme)
-        n += 1
-    print(f'作成しました：{OUT}（{n} ファイル、{os.path.getsize(OUT) / 1024:.0f} KB）')
+    build()
 
 
 if __name__ == '__main__':
