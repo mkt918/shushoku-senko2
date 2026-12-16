@@ -162,7 +162,7 @@ const Settings = {
       <section class="card">
         <h2>みんなで見る（共有フォルダに公開）</h2>
         ${Share.supported() ? `<p>公開するフォルダ：<b id="shName">確認中…</b></p>
-        <p class="help">SharePoint の同期フォルダの中に、このツールの <b>site フォルダ</b>を置き、ここでそのフォルダを一度だけ選びます。以後、<b>保存のたびに</b>（自動保存を含む）最新のデータが自動で公開されます。ほかの先生は、同じフォルダの<b>「閲覧.html」をダブルクリックするだけ</b>で、いつでも最新の内容を見られます（閲覧専用。約30秒ごとに自動で更新）。編集できるのは、ここで公開する人だけです。</p>
+        <p class="help">SharePoint の同期フォルダの中に、公開用のフォルダを1つ作り、ここで一度だけ選びます。以後、<b>保存のたびに</b>（自動保存を含む）、そのフォルダに閲覧用の <b>「Polare 閲覧.html」</b>と、閲覧のパスワードで暗号化した最新のデータ（shared-data.js）が書き出されます。<br>ほかの先生は、同期フォルダの<b>「Polare 閲覧.html」をダブルクリックして、閲覧のパスワードを入れるだけ</b>で見られます（自分のパソコンにプログラムを置く必要も、更新の必要もありません。約30秒ごとに自動で最新になります）。</p>
         <p class="help">${Store.data.settings.account.viewerPass ? '公開するデータは、<b>閲覧のパスワード</b>で暗号化されます。閲覧する人は、そのパスワードでログインします。' : '<b>閲覧のパスワードがまだ決まっていないので、公開していません。</b>下の「アカウント」で閲覧のパスワードを決めてください。'}</p>
         <div class="btn-row"><button class="btn btn-primary" id="shChoose">フォルダを選ぶ</button><button class="btn" id="shNow">今すぐ公開</button><button class="btn btn-danger-ghost" id="shOff">公開をやめる</button></div>`
           : '<p class="help">このブラウザでは使えません（Edge／Chrome で開いてください）。</p>'}
@@ -271,7 +271,6 @@ const Settings = {
         try {
           const r = await Share.choose();
           UI.toast(`公開するフォルダを「${r.handle.name}」にしました`);
-          if (!r.hasApp) UI.toast('このフォルダには index.html がありません。site フォルダ（index.html と 閲覧.html のあるフォルダ）を選び直してください', 'warn');
           showSh();
         } catch (e) { if (e.name !== 'AbortError') UI.toast('フォルダを選べませんでした', 'warn'); }
       });

@@ -71,6 +71,36 @@ const Share = {
     return this._vc;
   },
 
+  VIEWER_FILE: 'Polare 閲覧.html',
+  /** 閲覧用の1ファイルの HTML（tools/make_viewer.py が作る site/viewer-bundle.js の中身）。必要になったときだけ読む */
+  viewerHtml() {
+    if (window.POLARE_VIEWER_HTML) return Promise.resolve(window.POLARE_VIEWER_HTML);
+    return new Promise(resolve => {
+      const s = document.createElement('script');
+      s.src = 'viewer-bundle.js';
+      s.onload = () => { s.remove(); resolve(window.POLARE_VIEWER_HTML || null); };
+      s.onerror = () => { s.remove(); resolve(null); };
+      document.head.appendChild(s);
+    });
+  },
+  /** 公開先に「Polare 閲覧.html」を書く。同じ版がもうあれば書かない（約2MB あるので、保存のたびには書かない） */
+  async writeViewerHtml(h) {
+    try {
+      const mark = `data-polare-version="${APP.version}"`;
+      try {
+        const f = await (await h.getFileHandle(this.VIEWER_FILE)).getFile();
+        const head = await (f.slice ? f.slice(0, 400) : f).text();
+        if (head.slice(0, 400).includes(mark)) return false;
+      } catch (e) { /* まだない */ }
+      const html = await this.viewerHtml();
+      if (!html) return false;
+      const w = await (await h.getFileHandle(this.VIEWER_FILE, { create: true })).createWritable();
+      await w.write(html);
+      await w.close();
+      return true;
+    } catch (e) { console.warn('閲覧用の HTML を書けませんでした', e); return false; }
+  },
+
   /** 保存したあとに呼ぶ。公開データ（閲覧のパスワードで暗号化したデータ）を書く。
       閲覧のパスワードが未設定・公開フォルダが未設定なら何もしない（null） */
   async after(body, ask = true) {
@@ -92,6 +122,7 @@ const Share = {
       await w.write(text);
       await w.close();
       this.lastAt = at;
+      await this.writeViewerHtml(h);
       UI.toast('共有フォルダに公開しました');
       return at;
     } catch (e) {

@@ -15,7 +15,8 @@
 const Auth = {
   role: null,            // 'admin' | 'viewer' | null
   pw: null,              // ログインに使ったパスワード（メモリだけ）
-  viewParam: /[?&]view=1(&|$)/.test(location.search),
+  viewParam: /[?&]view=1(&|$)/.test(location.search) || !!window.POLARE_VIEWER,
+  viewOnly: !!window.POLARE_VIEWER,     // 閲覧用の1ファイルの HTML（Polare 閲覧.html）：閲覧としてしか入れない
 
   /** 暗号化したものを pass で開く。前後の空白を除いたものも試す。開けなければ null */
   async open(enc, pass) {
@@ -29,7 +30,7 @@ const Auth = {
 
   /** パスワードでログインを試す。成功すれば役割、だめなら null */
   async tryLogin(pass) {
-    const order = this.viewParam ? ['viewer', 'admin'] : ['admin', 'viewer'];
+    const order = this.viewOnly ? ['viewer'] : this.viewParam ? ['viewer', 'admin'] : ['admin', 'viewer'];
     for (const r of order) {
       if (r === 'admin') {
         const saved = Store._readAutosave();
@@ -137,8 +138,12 @@ const Auth = {
     document.body.appendChild(el);
     const pw = el.querySelector('#loginPw'), err = el.querySelector('#loginErr'), go = el.querySelector('#loginGo');
     const done = role => { el.remove(); start(role); };
-    const showMore = () => { el.querySelector('#loginMore').hidden = false; };
+    const showMore = () => { if (!this.viewOnly) el.querySelector('#loginMore').hidden = false; };
     if (!hasB1 && !this.viewParam) showMore();   // このブラウザに一時保存がない：ファイルから入る道を最初から見せる
+    if (this.viewOnly) {   // 閲覧用の HTML：管理者の入口は出さない
+      el.querySelector('#loginMore').hidden = true;
+      if (!Share.preloaded) err.textContent = 'このフォルダに公開データ（shared-data.js）がまだありません。管理者が公開するのを待ってください。';
+    }
     if (fresh) {   // 初めて：パスワードの欄は隠し、2つの入口を大きく見せる（閲覧の先生はリンクから欄を出す）
       el.querySelector('#loginWelcome').hidden = false;
       el.querySelector('#loginPwBox').hidden = true;

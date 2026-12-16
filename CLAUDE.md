@@ -56,6 +56,7 @@
 | `js/autosave.js` | `AutoSave`（ファイルへの自動保存。5秒・最長60秒、許可がなければ聞かずに上の帯で知らせる、書く前に `Store.fileStamp` で別の場所の変更を確かめる） |
 | `js/auth.js` | `Auth`（ログイン。データを開けるかで管理者／閲覧を決める） |
 | `js/boot.js` | `Boot`（起動アニメーション `#splash`。最低 0.9 秒見せ、そのあいだに IndexedDB・一時保存・公開データの読み込みを並べて済ませてから、`Auth.gate`。動きを減らす設定では待たない） |
+| `viewer-bundle.js` | 閲覧用の1ファイルの HTML（`window.POLARE_VIEWER_HTML`）。`tools/make_viewer.py` が index.html の CSS と全 JS を入れて作る（生成物。コミットする）。`Share.writeViewerHtml` が公開先に「Polare 閲覧.html」として書く（版が変わったときだけ）。**js・css を直したら、`make_viewer.py` → `make_files_json.py` の順に実行する** |
 | `js/update.js` | `Updater`（自動更新。`site/files.json` どおりに取ってきて照合し、プログラムのフォルダを入れ替える） |
 | `css/app.css` | 画面と印刷のスタイル。色は `:root` の変数。印刷用のクラスは `.p-page .p-title .p-meta .p-table .p-note .p-shade` |
 | `js/core.js` | ユーティリティ（`$ esc uid toHalf num digits reiwa nendoLabel todayISO`）、分類マスタ、`defaultSettings`、`blankData/normalizeData`、`Derive`（求人の派生値）、`Store`（保存）、`blankStudent/Students`、`Points`（校内選考ポイント）、`blankApplication/Apps/RESULTS` |
@@ -200,6 +201,8 @@
 - 確認済み：parse／apply／CSV の往復、入力画面（専攻・備考の欄）。**未確認**：実際のファイル選択からの取り込み、実データ。
 
 ## 共有（みんなで同じ最新データを見る）（2026-10-23）
+
+- **v0.8.0（2026-12-16、KJ が決めた）**：プログラムは各自の PC（同期していない場所）に置き、データと公開先だけ SharePoint の同期フォルダ。閲覧の先生は、管理者が公開先に書き出す「Polare 閲覧.html」（1ファイル。`window.POLARE_VIEWER=true` で閲覧としてしか入れない＝`Auth.viewOnly`）をダブルクリックするだけ。同期フォルダ（OneDrive の Shortcuts の下）から `起動.bat` で開くと Edge にページが読み込まれなかった（ダブルクリックは開けた）ため。公開先は site フォルダでなくてよい。
 
 - 目的：編集は1人、ほかの先生は閲覧専用で、いつでも最新を見られる。置き場所は SharePoint の同期フォルダ（NAS は見送り）。サーバーは使わない。
 - **v0.7.0 で変わったこと**：公開データは閲覧のパスワード（`settings.account.viewerPass`）で暗号化し、`version` を入れる。閲覧の人は閲覧のパスワードでログインし、その鍵で開く（IndexedDB の `shareKey` に鍵を覚える仕組みはやめた）。下の古い記述のうち、暗号化・鍵の覚えについてはこちらが正しい。
