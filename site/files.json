@@ -1,10 +1,10 @@
 {
- "version": "0.7.0",
+ "version": "0.7.1",
  "files": [
   {
    "path": "site/css/app.css",
-   "sha256": "8dad0759cd9d85ddce03f6050f34996afd4dab24ac50743b85bc0f87325dcf98",
-   "size": 64146
+   "sha256": "a7b2e71fbcf84c50c04734a7468726386cfef67a7c725e6ca7a359837b728109",
+   "size": 65036
   },
   {
    "path": "site/icon.ico",
@@ -13,18 +13,18 @@
   },
   {
    "path": "site/index.html",
-   "sha256": "e7d19b998dffbbf0493af254b8f5a45b658947c7a2bfcfde13cc57c1ff9be6e6",
-   "size": 3512
+   "sha256": "012abc5253ff57b72bd8cf722097325c1c9b07d05dfbbe1f99eefc21d6620da0",
+   "size": 3527
   },
   {
    "path": "site/js/app.js",
-   "sha256": "7f83c34dc82b202956b38d3d24817a24febdebb4948c7931ac9038aa33b01518",
-   "size": 3865
+   "sha256": "6ae8a3113630c995556383995b46ea43458854b8119a9fc87be03ce6c4646227",
+   "size": 3978
   },
   {
    "path": "site/js/auth.js",
-   "sha256": "9d973d363bd54d158886130cedea87240642c52c8da45a55345a4671dc7de9ba",
-   "size": 8764
+   "sha256": "5ae013dc69121790d3bd36fb3c948b92a21fd30add4fa5f92f75028bef49c25a",
+   "size": 10553
   },
   {
    "path": "site/js/autosave.js",
@@ -38,12 +38,12 @@
   },
   {
    "path": "site/js/boot.js",
-   "sha256": "16754e27bb8260bd6a740d374cb9d9bcef12b31202657b16891b449ee6844ad7",
-   "size": 2357
+   "sha256": "f98b3329769ddf5afe27cacecfb0bed8bacca394c308ff8856e29ed15f7a30f3",
+   "size": 2841
   },
   {
    "path": "site/js/core.js",
-   "sha256": "09e79653e94e86d6b239b0333b1e2826b5711d45fc0a38f75f6b04c4b29c3cdc",
+   "sha256": "159028dd2ebe902035342dac8abba4e454f954972d7374fcf83e8e72d7196162",
    "size": 62508
   },
   {
@@ -222,8 +222,8 @@
    "eol": "crlf",
    "bom": true,
    "fill": "version",
-   "sha256": "13808f9a2637fe0622194f3b3203b7150fb917ec53edac10b7f313a95c642c79",
-   "size": 7913
+   "sha256": "944f374a0705b52fa29ffe2f62e93e44b237c9b110f9d91e299749683cd6b90d",
+   "size": 8222
   },
   {
    "path": "起動.bat",

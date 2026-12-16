@@ -27,5 +27,15 @@ await suite('ログイン（管理者／閲覧）', async ({ check }) => {
   await check('login-view-param', PREP + `reset(); await putB1('same'); await putF3('same');
     const a = await Auth.tryLogin('same'); reset(); await putB1('same'); await putF3('same');
     Auth.viewParam = true; const v = await Auth.tryLogin('same'); reset(); return [a, v];`, ['admin', 'viewer']);
+  await check('first-run-welcome', PREP + `reset(); Share.preloaded = null;
+    $('#authGate') && $('#authGate').remove(); Auth.gate(() => {});
+    const vis = s => !!$(s) && $(s).offsetParent !== null;
+    const out = [vis('#loginWelcome'), vis('#loginPw'), /初期のパスワードはありません/.test($('#authGate').textContent), vis('#loginNew'), vis('#loginOpenFile'), vis('#loginAsViewer')];
+    $('#loginAsViewer').click(); await E2E.wait(50); out.push(vis('#loginPw'));
+    $('#authGate').remove(); return out;`, [true, false, true, true, true, true, true]);
+  await check('viewer-pc-shows-password', PREP + `reset(); const c = await Crypt.setup('v1'); Share.preloaded = { savedAt: 't', payload: await Crypt.encrypt(blankData(2026), c) };
+    $('#authGate') && $('#authGate').remove(); Auth.gate(() => {});
+    const vis = s => !!$(s) && $(s).offsetParent !== null;
+    const out = [vis('#loginWelcome'), vis('#loginPw')]; $('#authGate').remove(); Share.preloaded = null; return out;`, [false, true]);
   await check('login-no-hash', `return ['PASS_HASH' in Auth, 'remember' in Auth, 'encFlag' in Auth];`, [false, false, false]);
 });

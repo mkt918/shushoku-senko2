@@ -3,6 +3,7 @@
    起動
    ============================================================ */
 function main(role) {
+  document.body.classList.remove('locked');      // ログインしたので、メニューの画面を見せる
   if (!Store.data) Store.data = blankData();      // 閲覧は、共有データを読み込むまで空のデータで画面を作る
   UI.renderNav();
   UI.renderFileBar();

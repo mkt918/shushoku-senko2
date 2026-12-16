@@ -48,6 +48,7 @@ jobs:
         run: |
           python3 tools/build_zip.py
           cp "dist/Polare 就職選考_$TAG.zip" dist/Polare.zip
+          cp "dist/Polare 就職選考_$TAG.zip" "dist/Polare_$TAG.zip"   # Releases の名前は英字だけ（GitHub は空白・日本語を名前から外すため）
       - name: パッチノートのこの版の節
         if: steps.ver.outputs.skip != '1'
         env:
@@ -61,4 +62,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.ver.outputs.tag }}
         run: |
-          gh release create "$TAG" "dist/Polare 就職選考_$TAG.zip" dist/Polare.zip --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md
+          gh release create "$TAG" "dist/Polare_$TAG.zip" dist/Polare.zip --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md
