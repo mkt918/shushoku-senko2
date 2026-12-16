@@ -10,7 +10,7 @@
 
 ## 使い方
 
-1. [Releases](https://github.com/mkt918/shushoku-senko2/releases) から zip を落とし、プロパティで［許可する］にチェックしてから展開します。
+1. [最新の公開版（Polare.zip）](https://github.com/mkt918/shushoku-senko2/releases/latest/download/Polare.zip) を落とし（過去の版は [Releases](https://github.com/mkt918/shushoku-senko2/releases)）、プロパティで［許可する］にチェックしてから展開します。
 2. 展開したフォルダを SharePoint の同期フォルダの中に置き、`起動.bat` を開きます。スタートメニューとデスクトップに「Polare 就職選考」のアイコンができます。
 3. ログイン画面で［はじめて使う］（または［管理者として、データファイルを開く］）を選び、管理者のパスワードを決めます。以後、入力した内容は自動で保存されます。
 

@@ -1,34 +1,64 @@
 name: Release
 
-# v で始まるタグ（例 v0.7.0）を push したとき、配布用の zip を作って Releases に載せる。
-# 学校の PC はこの Release（と同じタグのファイル）から、管理者のアプリが自動更新する。
+# main が新しくなったとき（マージしたとき）、APP.version の版の Release がまだなければ、
+# タグ v{版}・配布用の zip・Release を自動で作る。版を上げずにマージしたときは何もしない。
+# 学校の PC は、いちばん新しい Release（と同じタグのファイル）から、管理者のアプリが自動更新する。
+# いつも同じ名前の Polare.zip も載せるので、次のリンクが常に最新の公開版になる：
+#   https://github.com/mkt918/shushoku-senko2/releases/latest/download/Polare.zip
 on:
   push:
+    branches: [main]
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: タグと APP.version が同じか
-        run: |
-          V=$(grep -oP "version:\s*'\K[\d.]+" site/js/core.js)
-          if [ "v$V" != "$GITHUB_REF_NAME" ]; then echo "タグ $GITHUB_REF_NAME と APP.version $V が違います"; exit 1; fi
-      - name: 配るファイルの一覧（site/files.json）が最新か
-        run: python3 tools/make_files_json.py --check
-      - name: テスト（一覧と zip）
-        run: python3 tools/test/files_json_test.py
-      - name: zip を作る（データは入らない。build_zip.py が検査する）
-        run: python3 tools/build_zip.py
-      - name: パッチノートのこの版の節
-        run: |
-          awk -v t="## $GITHUB_REF_NAME" 'index($0, t) == 1 {f = 1; print; next} /^## v/ {f = 0} f' パッチノート.md > notes.md
-          if [ ! -s notes.md ]; then echo "$GITHUB_REF_NAME" > notes.md; fi
-      - name: Release を作る
+      - name: 版を読む・すでに公開した版か
+        id: ver
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.zip --title "$GITHUB_REF_NAME" --notes-file notes.md
+        run: |
+          V=$(grep -oP "version:\s*'\K[\d.]+" site/js/core.js)
+          echo "tag=v$V" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "v$V" != "$GITHUB_REF_NAME" ]; then echo "タグ $GITHUB_REF_NAME と APP.version $V が違います"; exit 1; fi
+          if gh release view "v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v$V はもう公開済みです。版（APP.version）を上げたときだけ、新しく公開します。"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
+      - name: 配るファイルの一覧（site/files.json）が最新か
+        if: steps.ver.outputs.skip != '1'
+        run: python3 tools/make_files_json.py --check
+      - name: テスト（一覧と zip）
+        if: steps.ver.outputs.skip != '1'
+        run: python3 tools/test/files_json_test.py
+      - name: zip を作る（データは入らない。build_zip.py が検査する）
+        if: steps.ver.outputs.skip != '1'
+        env:
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          python3 tools/build_zip.py
+          cp "dist/Polare 就職選考_$TAG.zip" dist/Polare.zip
+      - name: パッチノートのこの版の節
+        if: steps.ver.outputs.skip != '1'
+        env:
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          awk -v t="## $TAG" 'index($0, t) == 1 {f = 1; print; next} /^## v/ {f = 0} f' パッチノート.md > notes.md
+          if [ ! -s notes.md ]; then echo "$TAG" > notes.md; fi
+      - name: タグと Release を作る
+        if: steps.ver.outputs.skip != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          gh release create "$TAG" "dist/Polare 就職選考_$TAG.zip" dist/Polare.zip --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md
