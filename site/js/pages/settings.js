@@ -154,7 +154,7 @@ const Settings = {
       <section class="card">
         <h2>自動バックアップ</h2>
         ${Backup.supported() ? `<p>バックアップのフォルダ：<b id="bkName">確認中…</b></p>
-        <p class="help">フォルダを決めておくと、「上書き保存」「名前を付けて保存」のたびに、<b>日時入りのコピー</b>（例：就職選考データ_R8年度_バックアップ_20261016-1530.json）をそのフォルダに残します（10分に1回まで。新しい順に${Backup.KEEP}個を残し、古いものは消します）。暗号化の設定があれば、コピーも暗号化されます。保存先と同じく、校内の決められた場所（または USB）にしてください。</p>
+        <p class="help">フォルダを決めておくと、保存のたび（自動保存を含む。10分に1回まで）に、<b>日時入りのコピー</b>（例：就職選考データ_R8年度_バックアップ_20261016-1530.json）をそのフォルダに残します（10分に1回まで。新しい順に${Backup.KEEP}個を残し、古いものは消します）。暗号化の設定があれば、コピーも暗号化されます。保存先と同じく、校内の決められた場所（または USB）にしてください。</p>
         <div class="btn-row"><button class="btn btn-primary" id="bkChoose">フォルダを選ぶ</button><button class="btn" id="bkNow">今すぐバックアップ</button><button class="btn btn-danger-ghost" id="bkOff">自動バックアップをやめる</button></div>`
           : '<p class="help">このブラウザでは使えません（Edge／Chrome で開いてください）。</p>'}
       </section>
@@ -162,7 +162,7 @@ const Settings = {
       <section class="card">
         <h2>みんなで見る（共有フォルダに公開）</h2>
         ${Share.supported() ? `<p>公開するフォルダ：<b id="shName">確認中…</b></p>
-        <p class="help">SharePoint の同期フォルダの中に、このツールの <b>site フォルダ</b>を置き、ここでそのフォルダを一度だけ選びます。以後、<b>［上書き保存］のたびに</b>最新のデータが自動で公開されます。ほかの先生は、同じフォルダの<b>「閲覧.html」をダブルクリックするだけ</b>で、いつでも最新の内容を見られます（閲覧専用。約30秒ごとに自動で更新）。編集できるのは、ここで公開する人だけです。</p>
+        <p class="help">SharePoint の同期フォルダの中に、このツールの <b>site フォルダ</b>を置き、ここでそのフォルダを一度だけ選びます。以後、<b>保存のたびに</b>（自動保存を含む）最新のデータが自動で公開されます。ほかの先生は、同じフォルダの<b>「閲覧.html」をダブルクリックするだけ</b>で、いつでも最新の内容を見られます（閲覧専用。約30秒ごとに自動で更新）。編集できるのは、ここで公開する人だけです。</p>
         <p class="help">${Store.data.settings.account.viewerPass ? '公開するデータは、<b>閲覧のパスワード</b>で暗号化されます。閲覧する人は、そのパスワードでログインします。' : '<b>閲覧のパスワードがまだ決まっていないので、公開していません。</b>下の「アカウント」で閲覧のパスワードを決めてください。'}</p>
         <div class="btn-row"><button class="btn btn-primary" id="shChoose">フォルダを選ぶ</button><button class="btn" id="shNow">今すぐ公開</button><button class="btn btn-danger-ghost" id="shOff">公開をやめる</button></div>`
           : '<p class="help">このブラウザでは使えません（Edge／Chrome で開いてください）。</p>'}
@@ -343,7 +343,7 @@ Settings.nextYear = async function () {
   const res = await UI.modal({ title: '年度更新', body, buttons: [{ label: 'キャンセル', value: null }, { label: '新年度のデータを作る', kind: 'primary', value: 'ok' }] });
   if (res !== 'ok') return;
   const carry = $('#ynJobs', body).checked;
-  if (Store.dirty && !await UI.confirm('今の年度のデータが保存されていません。\n先に「上書き保存」を押してから、もう一度年度更新をしてください。\n（このまま続けると、未保存の変更は失われます）', { ok: 'このまま続ける', danger: true })) return;
+  if (Store.dirty && !await UI.confirm('今の年度のデータが保存されていません。\n先に［今すぐ保存］を押してから、もう一度年度更新をしてください。\n（このまま続けると、未保存の変更は失われます）', { ok: 'このまま続ける', danger: true })) return;
   const next = blankData(d.year + 1);
   next.settings = clone(d.settings);
   next.settings.docs = { visitLetterDate: '', sendDate: '' };

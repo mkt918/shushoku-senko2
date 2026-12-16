@@ -614,7 +614,7 @@ const Store = {
     (window.showSaveFilePicker ? ok : ng)(`ファイルを作る機能（showSaveFilePicker）：${window.showSaveFilePicker ? 'あります' : 'ありません（このブラウザでは、保存のたびに新しいファイルがダウンロードされます。Edge か Chrome を使ってください）'}`);
     (window.isSecureContext ? ok : ng)(`安全な環境：${window.isSecureContext ? 'はい' : 'いいえ'}`);
     try { localStorage.setItem(APP.key('test'), '1'); localStorage.removeItem(APP.key('test')); ok('ブラウザへの一時保存：書き込めます'); } catch (e) { ng('ブラウザへの一時保存：書き込めません（' + (e.name || e.message) + '）。閉じると、保存していない内容が消えます'); }
-    info(`いまの保存先：${this.fileHandle ? '「' + this.fileName + '」に上書きします' : '決まっていません（上書き保存のとき、保存先を選びます）'}`);
+    info(`いまの保存先：${this.fileHandle ? '「' + this.fileName + '」に上書きします' : '決まっていません（上の帯の［保存先を決める］で選びます）'}`);
     if (window.showSaveFilePicker) {
       try {
         const h = await window.showSaveFilePicker({ suggestedName: '保存テスト.json', types: [{ description: 'テスト', accept: { 'application/json': ['.json'] } }] });
