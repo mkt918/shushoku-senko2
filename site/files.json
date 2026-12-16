@@ -1,5 +1,5 @@
 {
- "version": "0.7.1",
+ "version": "0.8.0",
  "files": [
   {
    "path": "site/css/app.css",
@@ -23,8 +23,8 @@
   },
   {
    "path": "site/js/auth.js",
-   "sha256": "5ae013dc69121790d3bd36fb3c948b92a21fd30add4fa5f92f75028bef49c25a",
-   "size": 10553
+   "sha256": "0e43d8ae1e550fa16498608fd269004192bef769b4fd1f58be7d883517f3d398",
+   "size": 11094
   },
   {
    "path": "site/js/autosave.js",
@@ -43,7 +43,7 @@
   },
   {
    "path": "site/js/core.js",
-   "sha256": "159028dd2ebe902035342dac8abba4e454f954972d7374fcf83e8e72d7196162",
+   "sha256": "03e0dad9bc3000d219f0ab48c8bcd77f6d3346cccbffc0bb8e5be0af58565d8a",
    "size": 62508
   },
   {
@@ -123,8 +123,8 @@
   },
   {
    "path": "site/js/pages/settings.js",
-   "sha256": "3b791cc664c297f3d50694ee4c7659f472af2f9656e2be85b2919ba4e169a9f9",
-   "size": 28710
+   "sha256": "67c14f65fb646f582de0a6d07c50d74ba84f6e52d4359ec3492c56ca6c18851e",
+   "size": 28649
   },
   {
    "path": "site/js/pages/students.js",
@@ -153,8 +153,8 @@
   },
   {
    "path": "site/js/share.js",
-   "sha256": "09eaeaf0a1a42f012ca375da47f60ee1082bb07b941ef0c2da452d8c0fa8b9d9",
-   "size": 11557
+   "sha256": "122458d092a0e67640c34490ed0a5fe332d8142702a8fe4a7dc338cff2e9730e",
+   "size": 13057
   },
   {
    "path": "site/js/slides-css.js",
@@ -212,6 +212,11 @@
    "size": 951904
   },
   {
+   "path": "site/viewer-bundle.js",
+   "sha256": "6854f76667f8554b6dfe85ffd21177da981678d46a8ce00d268d321bb7236f9b",
+   "size": 2280909
+  },
+  {
    "path": "site/閲覧.html",
    "sha256": "b5485bf28ca05d69bbf4447bb255447535c2dcd4caa95798be1179f656f15611",
    "size": 378
@@ -222,8 +227,8 @@
    "eol": "crlf",
    "bom": true,
    "fill": "version",
-   "sha256": "944f374a0705b52fa29ffe2f62e93e44b237c9b110f9d91e299749683cd6b90d",
-   "size": 8222
+   "sha256": "d4daefd7983136c9157802782166a361f4e1458081446350c29d67ca3e039bea",
+   "size": 8586
   },
   {
    "path": "起動.bat",

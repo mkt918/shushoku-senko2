@@ -35,12 +35,16 @@ jobs:
             echo "v$V はもう公開済みです。版（APP.version）を上げたときだけ、新しく公開します。"
             echo "skip=1" >> "$GITHUB_OUTPUT"
           fi
-      - name: 配るファイルの一覧（site/files.json）が最新か
+      - name: 閲覧用の HTML（site/viewer-bundle.js）と配るファイルの一覧（site/files.json）が最新か
         if: steps.ver.outputs.skip != '1'
-        run: python3 tools/make_files_json.py --check
+        run: |
+          python3 tools/make_viewer.py --check
+          python3 tools/make_files_json.py --check
       - name: テスト（一覧と zip）
         if: steps.ver.outputs.skip != '1'
-        run: python3 tools/test/files_json_test.py
+        run: |
+          python3 tools/test/files_json_test.py
+          python3 tools/test/viewer_test.py
       - name: zip を作る（データは入らない。build_zip.py が検査する）
         if: steps.ver.outputs.skip != '1'
         env:
