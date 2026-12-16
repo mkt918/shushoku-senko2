@@ -4,9 +4,11 @@
    ============================================================ */
 
 const APP = {
-  version: '0.6.3',
+  version: '0.7.0',
   schema: 1,
-  storageKey: 'shushoku-senko:autosave',
+  prefix: 'shushoku-senko2',           // ブラウザ内の保存の名前の頭（元のツール shushoku-senko と混ざらないように）
+  get storageKey() { return this.key('autosave'); },
+  key(name) { return this.prefix + ':' + name; },
 };
 
 /* ---------- 小さなユーティリティ ---------- */
@@ -224,6 +226,7 @@ const DEFAULT_TASKS = [
 /* ---------- 既定の設定 ---------- */
 function defaultSettings() {
   return {
+    account: { viewerPass: '' },   // 閲覧のパスワード（公開データの暗号化に使う。管理者のパスワードは持たない）
     school: {
       name: '',            // 学校名（「設定」で入力する。帳票・ラベルに入る）
       reportName: '',      // 報告書に載せる学校名（例：〇〇高等学校（全日制））
@@ -317,6 +320,8 @@ function normalizeData(d) {
   out.settings.docLayout = Object.assign({}, defS.docLayout, (d.settings || {}).docLayout || {});
   out.settings.reports = Object.assign({}, defS.reports, (d.settings || {}).reports || {});
   out.settings.yearend = Object.assign({}, defS.yearend, (d.settings || {}).yearend || {});
+  const acc = (d.settings || {}).account;
+  out.settings.account = { viewerPass: acc && typeof acc.viewerPass === 'string' ? acc.viewerPass : '' };
   // 学科に後から増えた項目（report/stat）を大学科から補う
   const defDept = defaultSettings().departments;
   out.settings.departments = out.settings.departments.map(dp => {
@@ -482,38 +487,23 @@ const Store = {
   crypt: null,        // 暗号化して保存するときの鍵（{ key, salt, iter }）。null＝暗号化しない
   listeners: [],
   _timer: null,
-  readOnly: false,    // 閲覧専用（共有データを見るだけ。share.js が設定する）
+  readOnly: false,    // 閲覧専用（閲覧でログインしたとき。auth.js が設定する）
+  restored: null,     // ログインで復元した一時保存（app.js が知らせる）
+  fileStamp: null,    // 最後に読んだ・書いたデータファイルの印 { lastModified, size, hash }（autosave.js）
 
   on(fn) { this.listeners.push(fn); },
   emit() { this.listeners.forEach(fn => fn()); },
-
-  init() {
-    if (this.readOnly) { this.data = blankData(); return { restored: false }; }   // 閲覧専用は、このブラウザの一時保存を使わない
-    const saved = this._readAutosave();
-    if (saved && saved.enc) {           // 暗号化した一時保存は、パスワードを聞いてから復元する（app.js）
-      this.data = blankData();
-      return { restored: false, encrypted: saved };
-    }
-    if (saved) {
-      try {
-        this.data = normalizeData(saved.data);
-        this.fileName = saved.fileName || '';
-        this.dirty = !!saved.dirty;
-        return { restored: true, savedAt: saved.savedAt };
-      } catch (e) { console.warn('一時保存の復元に失敗', e); }
-    }
-    this.data = blankData();
-    return { restored: false };
-  },
 
   /** 変更を通知（呼び出し側でデータを書き換えた後に呼ぶ） */
   changed() {
     if (this.readOnly) { Share.reject(); return; }
     this.data.updatedAt = new Date().toISOString();
     this.dirty = true;
+    this.rev = (this.rev || 0) + 1;     // 変更の通し番号（自動保存が、書いている間の変更を見分ける）
     clearTimeout(this._timer);
-    this._timer = setTimeout(() => this._writeAutosave(), 400);
+    this._timer = setTimeout(() => { this._timer = null; this._writeAutosave(); }, 400);
     this.emit();
+    if (typeof AutoSave !== 'undefined') AutoSave.touch();   // ファイルへの自動保存
   },
 
   _readAutosave() {
@@ -522,21 +512,13 @@ const Store = {
   },
   _writeAutosave() {
     if (this.readOnly) return;
-    const meta = { savedAt: new Date().toISOString(), fileName: this.fileName, dirty: this.dirty };
-    if (this.crypt) {                   // 暗号化の設定があるときは、一時保存も暗号化する
-      const c = this.crypt;
-      Crypt.encrypt(this.data, c).then(w => {
-        try { if (this.crypt === c) localStorage.setItem(APP.storageKey, JSON.stringify(Object.assign(meta, { enc: w }))); }
-        catch (e) { console.warn('一時保存に失敗', e); UI && UI.toast('ブラウザへの一時保存に失敗しました。こまめにファイル保存してください。', 'warn'); }
-      });
-      return;
-    }
-    try {
-      localStorage.setItem(APP.storageKey, JSON.stringify(Object.assign(meta, { data: this.data })));
-    } catch (e) {
-      console.warn('一時保存に失敗', e);
-      UI && UI.toast('ブラウザへの一時保存に失敗しました。こまめにファイル保存してください。', 'warn');
-    }
+    if (!this.crypt) return;            // 暗号化は必須：鍵がない（ログアウトした・パスワードを決める前）ときは書かない
+    const meta = { savedAt: new Date().toISOString(), fileName: this.fileName, dirty: this.dirty, fileStamp: this.fileStamp || null };
+    const c = this.crypt;
+    Crypt.encrypt(this.data, c).then(w => {
+      try { if (this.crypt === c) localStorage.setItem(APP.storageKey, JSON.stringify(Object.assign(meta, { enc: w }))); }
+      catch (e) { console.warn('一時保存に失敗', e); UI && UI.toast('ブラウザへの一時保存に失敗しました。こまめにファイル保存してください。', 'warn'); }
+    });
   },
 
   defaultFileName() { return `就職選考データ_R${reiwa(this.data.year)}年度.json`; },
@@ -555,6 +537,8 @@ const Store = {
     this.fileName = fileName;
     this.fileHandle = handle;
     if (handle) this._remember(handle); else this._forgetHandle();
+    this.fileStamp = null;
+    if (typeof AutoSave !== 'undefined') AutoSave.reset();
     this.dirty = false;
     this._writeAutosave();
     this.emit();
@@ -622,8 +606,8 @@ const Store = {
     info(`ブラウザ：${/Edg\//.test(navigator.userAgent) ? 'Edge' : /Chrome\//.test(navigator.userAgent) ? 'Chrome' : /Firefox\//.test(navigator.userAgent) ? 'Firefox' : /Safari\//.test(navigator.userAgent) ? 'Safari' : '不明'}`);
     (window.showSaveFilePicker ? ok : ng)(`ファイルを作る機能（showSaveFilePicker）：${window.showSaveFilePicker ? 'あります' : 'ありません（このブラウザでは、保存のたびに新しいファイルがダウンロードされます。Edge か Chrome を使ってください）'}`);
     (window.isSecureContext ? ok : ng)(`安全な環境：${window.isSecureContext ? 'はい' : 'いいえ'}`);
-    try { localStorage.setItem('shushoku-senko:test', '1'); localStorage.removeItem('shushoku-senko:test'); ok('ブラウザへの一時保存：書き込めます'); } catch (e) { ng('ブラウザへの一時保存：書き込めません（' + (e.name || e.message) + '）。閉じると、保存していない内容が消えます'); }
-    info(`いまの保存先：${this.fileHandle ? '「' + this.fileName + '」に上書きします' : '決まっていません（上書き保存のとき、保存先を選びます）'}`);
+    try { localStorage.setItem(APP.key('test'), '1'); localStorage.removeItem(APP.key('test')); ok('ブラウザへの一時保存：書き込めます'); } catch (e) { ng('ブラウザへの一時保存：書き込めません（' + (e.name || e.message) + '）。閉じると、保存していない内容が消えます'); }
+    info(`いまの保存先：${this.fileHandle ? '「' + this.fileName + '」に上書きします' : '決まっていません（上の帯の［保存先を決める］で選びます）'}`);
     if (window.showSaveFilePicker) {
       try {
         const h = await window.showSaveFilePicker({ suggestedName: '保存テスト.json', types: [{ description: 'テスト', accept: { 'application/json': ['.json'] } }] });
@@ -645,28 +629,33 @@ const Store = {
 
   _json() { return JSON.stringify(this.data, null, 1); },
   /** ファイルに書く中身（暗号化の設定があれば暗号化する） */
-  async _payload() { return this.crypt ? JSON.stringify(await Crypt.encrypt(this.data, this.crypt)) : this._json(); },
+  async _payload() {
+    if (!this.crypt) throw new Error('暗号化の鍵がありません。ログインし直してください。');   // 暗号化は必須：平文では書かない
+    return JSON.stringify(await Crypt.encrypt(this.data, this.crypt));
+  },
   /** 開いたファイルの中身を読み込む。暗号化されていればパスワードを聞く。取り消したら false */
   async _loadText(text, name, handle) {
     let obj;
     try { obj = JSON.parse(text); } catch (e) { throw new Error('ファイルの形式が正しくありません。'); }
     if (Crypt.isEnc(obj)) {
       if (!Crypt.ok()) throw new Error('このブラウザでは、暗号化したファイルを開けません（Edge／Chrome の新しい版を使ってください）。');
-      const auto = await Auth.tryOpen(obj);       // 起動のパスワードと同じなら、聞かずに開く
-      if (auto) { this.crypt = auto.c; Auth.encFlag(true); this.replace(auto.data, name, handle); return true; }
+      const auto = await Auth.open(obj, Auth.pw);   // ログインのパスワードと同じなら、聞かずに開く
+      if (auto) { this.crypt = auto.c; Auth.pw = auto.pass; this.replace(auto.data, name, handle); if (handle) await AutoSave.remember(handle, text); return true; }
       for (;;) {
         const pass = await UI.askPassword({ title: 'パスワード', message: `「${name}」は暗号化されています。保存したときのパスワードを入れてください。` });
         if (pass == null) return false;
         try {
           const r = await Crypt.open(obj, pass);
-          this.crypt = r.c; Auth.encFlag(true);   // 先に鍵を持たせてから入れ替える（一時保存も暗号化される）
+          this.crypt = r.c; Auth.pw = pass;   // 先に鍵を持たせてから入れ替える（一時保存も暗号化される）
           this.replace(r.data, name, handle);
+          if (handle) await AutoSave.remember(handle, text);
           return true;
         } catch (e) { UI.toast('パスワードが違います', 'warn'); }
       }
     }
-    this.crypt = null;
+    // 暗号化していないファイル：暗号化は必須なので、いまの鍵（管理者のパスワード）のまま。鍵がなければ呼び出し側が決めさせる
     this.replace(obj, name, handle);
+    if (handle) await AutoSave.remember(handle, text);
     return true;
   },
 
@@ -684,33 +673,20 @@ const Store = {
   async save() { return this._tracked('上書き保存', () => this._save()); },
   async saveAs() { return this._tracked('名前を付けて保存', () => this._saveAs()); },
 
+  /** ［今すぐ保存］：保存先があれば自動保存の仕組みで今すぐ書く。なければ保存先を選ぶ */
   async _save() {
     this.lastMode = 'file';
     if (this.readOnly) return false;
-    if (this.fileHandle) {
-      try {
-        if (!await this._canWrite(this.fileHandle)) throw new Error('denied');
-        const body = await this._payload();
-        const w = await this.fileHandle.createWritable();
-        await w.write(body);
-        await w.close();
-        this._saved();
-        this._backup(body);
-        return true;
-      } catch (e) {
-        console.warn('上書き保存に失敗', e);
-        this._log('上書きに失敗：' + (e.name || '') + ' ' + (e.message || ''));
-        // 消えてしまう通知ではなく、理由が読めるダイアログで知らせる
-        const why = e.message === 'denied' ? 'このファイルへの書き込みが許可されませんでした。' : `${e.name || ''} ${e.message || ''}`.trim();
-        const pick = await UI.modal({
-          title: '上書き保存できませんでした',
-          body: `<p class="confirm-msg">「${esc(this.fileName)}」に書き込めませんでした。<br>理由：${esc(why)}</p><p class="sub">別のアプリでそのファイルを開いている・OneDrive などが同期している最中・保存先が読み取り専用、のときに起きます。しばらくしてからもう一度保存するか、別の場所に保存してください。</p>`,
-          buttons: [{ label: '閉じる', value: null }, { label: '別の場所に保存する', kind: 'primary', value: 'as' }],
-        });
-        if (pick !== 'as') return false;
-      }
-    }
-    return this.saveAs();
+    if (!this.fileHandle) return this.saveAs();
+    const ok = await AutoSave.flush();
+    if (ok || AutoSave.state === 'conflict' || AutoSave.state === 'denied') return ok;
+    // 書けなかった：消えてしまう通知ではなく、理由が読めるダイアログで知らせる
+    const pick = await UI.modal({
+      title: '保存できませんでした',
+      body: `<p class="confirm-msg">「${esc(this.fileName)}」に書き込めませんでした。<br>理由：${esc(AutoSave.error || '不明')}</p><p class="sub">別のアプリでそのファイルを開いている・OneDrive などが同期している最中・保存先が読み取り専用、のときに起きます。自動保存は少しあとにもう一度試します。急ぐときは、別の場所に保存してください。</p>`,
+      buttons: [{ label: '閉じる', value: null }, { label: '別の場所に保存する', kind: 'primary', value: 'as' }],
+    });
+    return pick === 'as' ? this.saveAs() : false;
   },
 
   async _saveAs() {
@@ -751,6 +727,8 @@ const Store = {
           this.fileHandle = h;
           this._remember(h);
           this.fileName = h.name;
+          AutoSave.reset();
+          await AutoSave.remember(h, body);
           this._saved();
           this._backup(body);
           return true;
@@ -776,10 +754,12 @@ const Store = {
 
   _saved() { this.dirty = false; this.lastSavedAt = new Date(); this._writeAutosave(); this.emit(); },
   /** 自動バックアップ（設定でフォルダを決めてあれば、日時入りのコピーを書く。失敗しても保存は成功のまま） */
-  _backup(body) {
-    if (typeof Backup === 'undefined') return;
-    Backup.after(body, this.fileName).then(n => { if (n && typeof UI !== 'undefined') UI.toast('バックアップ：' + n); }).catch(e => console.warn(e));
-    if (typeof Share !== 'undefined') Share.after(body).catch(e => console.warn(e));   // 共有フォルダへの公開
+  /** ask=false（自動保存）のときは許可を聞かない。許可が要るものがあれば 'perm' を含む配列を返す */
+  async _backup(body, ask = true) {
+    if (typeof Backup === 'undefined') return [];
+    const b = Backup.after(body, this.fileName, false, ask).then(n => { if (n && n !== 'perm' && typeof UI !== 'undefined') UI.toast('バックアップ：' + n); return n; }).catch(e => { console.warn(e); return null; });
+    const s = typeof Share !== 'undefined' ? Share.after(body, ask).catch(e => { console.warn(e); return null; }) : null;   // 共有フォルダへの公開
+    return Promise.all([b, s]);
   },
 };
 

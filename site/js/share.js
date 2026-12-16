@@ -2,7 +2,7 @@
 /* ============================================================
    共有（みんなが同じ最新のデータを見る）
    - 編集する人：「設定」で公開フォルダ（SharePoint の同期フォルダの中の site）を一度だけ選ぶ。
-     以後、上書き保存のたびに、そのフォルダへ shared-data.js を書く（暗号化の設定があれば暗号化したまま）。
+     以後、保存のたび（自動保存を含む）に、そのフォルダへ shared-data.js を書く（閲覧のパスワードで暗号化）。
      SharePoint（OneDrive の同期）が、それをほかの人のパソコンへ運ぶ。
    - 見る人：同じフォルダの「閲覧.html」をダブルクリックするだけ（index.html?view=1 が開く）。
      shared-data.js を <script> で読み込み（file:// でも動く）、30秒ごとに新しくなっていないか確かめて、画面を更新する。
@@ -12,10 +12,12 @@
 
 const Share = {
   DIR_KEY: 'shareDir',
-  KEY_KEY: 'shareKey',
   FILE: 'shared-data.js',
   POLL: 30 * 1000,                 // 閲覧側が新しさを確かめる間隔（ミリ秒）
-  viewer: /[?&]view=1(&|$)/.test(location.search),
+  get viewer() { return Auth.role === 'viewer'; },
+  crypt: null,                     // 閲覧側：ログインで作った鍵（閲覧のパスワード）
+  first: null,
+  preloaded: null,                 // 起動のときに読んでおいた公開データ（boot.js）                     // 閲覧側：ログインで開いた最初のデータ { sh, data }
   savedAt: '',                     // 閲覧側：いま見ているデータが公開された時刻
   lastAt: '',                      // 編集側：このセッションで最後に公開した時刻
   _text: '',                       // 閲覧側：いま見ているデータ（元に戻す用）
@@ -61,15 +63,29 @@ const Share = {
     } catch (e) { return null; }
   },
 
-  /** 保存したあとに呼ぶ。body＝保存した中身（JSON の文字列）。公開フォルダが決まっていなければ何もしない */
+  /** 閲覧のパスワード（設定）から作った鍵。パスワードが変わるまで使い回す。未設定なら null */
+  async viewerCrypt() {
+    const p = ((Store.data && Store.data.settings || {}).account || {}).viewerPass || '';
+    if (!p) return null;
+    if (!this._vc || this._vcPass !== p) { this._vc = await Crypt.setup(p); this._vcPass = p; }
+    return this._vc;
+  },
+
+  /** 保存したあとに呼ぶ。公開データ（閲覧のパスワードで暗号化したデータ）を書く。
+      閲覧のパスワードが未設定・公開フォルダが未設定なら何もしない（null） */
   async after(body, ask = true) {
     if (Store.readOnly || !this.supported()) return null;
+    const vc = await this.viewerCrypt();
+    if (!vc) return null;
     const h = await this.folder();
     if (!h) return null;
-    if (!await Backup.allowed(h, ask)) { UI.toast('共有フォルダに書き込めませんでした。「設定」の共有で、フォルダを選び直してください', 'warn'); return null; }
+    if (!await Backup.allowed(h, ask)) {
+      if (!ask) return 'perm';
+      UI.toast('共有フォルダに書き込めませんでした。「設定」の共有で、フォルダを選び直してください', 'warn'); return null;
+    }
     const at = new Date().toISOString();
-    // body は JSON なので、そのまま JavaScript の式として埋め込める
-    const text = `/* 就職選考 統合管理：共有データ（閲覧用）。編集しないでください */\nwindow.SHARED_DATA={"savedAt":${JSON.stringify(at)},"payload":${body}};\n`;
+    const payload = JSON.stringify(await Crypt.encrypt(Store.data, vc));
+    const text = `/* Polare 就職選考：共有データ（閲覧用。閲覧のパスワードで暗号化）。編集しないでください */\nwindow.SHARED_DATA={"savedAt":${JSON.stringify(at)},"version":${JSON.stringify(APP.version)},"payload":${payload}};\n`;
     try {
       const fh = await h.getFileHandle(this.FILE, { create: true });
       const w = await fh.createWritable();
@@ -99,21 +115,14 @@ const Share = {
     });
   },
 
-  /** 公開されたデータを開く（暗号化されていれば、覚えた鍵 → パスワードの順）。取り消したら null */
+  /** 公開されたデータを、ログインで作った鍵で開く。鍵が合わない（閲覧のパスワードが変わった）ときは null */
   async _open(sh) {
     const p = sh.payload;
-    if (!Crypt.isEnc(p)) return p;
-    if (!Crypt.ok()) throw new Error('このブラウザでは、暗号化したデータを開けません（Edge／Chrome の新しい版を使ってください）。');
-    const c = await this._get(this.KEY_KEY);
-    if (c && c.salt === p.salt) { try { return await Crypt.openWith(p, c); } catch (e) { /* パスワードが変わった。聞き直す */ } }
-    for (;;) {
-      const pass = await UI.askPassword({ title: '共有データのパスワード', message: '共有データは暗号化されています。\n編集を担当している人から聞いたパスワードを入れてください（このブラウザでは最初の1回だけです）。' });
-      if (pass == null) return null;
-      try {
-        const r = await Crypt.open(p, pass);
-        try { await this._put(this.KEY_KEY, r.c); } catch (e) { /* 覚えられなくても、この回は見られる */ }
-        return r.data;
-      } catch (e) { UI.toast('パスワードが違います', 'warn'); }
+    if (!Crypt.isEnc(p) || !this.crypt) return null;
+    try { return await Crypt.openWith(p, this.crypt); }
+    catch (e) {
+      if (Date.now() - this._warnAt > 60000) { this._warnAt = Date.now(); UI.toast('閲覧のパスワードが変わりました。ログアウトして、新しいパスワードで入り直してください', 'warn'); }
+      return null;
     }
   },
 
@@ -125,23 +134,25 @@ const Share = {
   _bar() {
     $('#fileName').textContent = '共有データ（閲覧専用）';
     const st = $('#saveState');
+    if (this.waiting) { st.textContent = `新しい版を受け取っています（v${this.waiting}。しばらくしても変わらないときは、閉じて開き直してください）`; st.className = 'save-state is-dirty'; return; }
     st.textContent = this.savedAt ? `最終更新 ${this._stamp(this.savedAt)}（自動で更新されます）` : 'まだ公開されていません';
     st.className = 'save-state is-clean';
   },
 
   _empty() {
     $('#view').innerHTML = `<div class="empty"><p class="empty-title">共有データがまだありません</p>
-      <p>編集を担当している人が、「設定」で共有フォルダを決めて［上書き保存］をすると、ここに自動で表示されます。<br>この画面は開いたままで大丈夫です（${this.POLL / 1000}秒ごとに確かめます）。</p></div>`;
+      <p>管理者が「設定」で閲覧のパスワードと共有フォルダを決めると、保存のたびに、ここに自動で表示されます。<br>この画面は開いたままで大丈夫です（${this.POLL / 1000}秒ごとに確かめます）。</p></div>`;
   },
 
   /** 閲覧モードの起動（app.js から）。最初のデータが読めたら画面を出し、あとは定期的に確かめる */
   async boot() {
     document.body.classList.add('view-only');
-    document.title = '閲覧｜就職選考 統合管理';
+    document.title = 'Polare｜閲覧';
     this._bar();
     try {
-      const sh = await this._load();
-      if (sh) await this._apply(sh, true); else this._empty();
+      const f = this.first; this.first = null;
+      if (f) { this._show(f.sh, f.data, true); this.versionGate(f.sh); }
+      else { const sh = await this._load(); if (sh) await this._apply(sh, true); else this._empty(); }
     } catch (e) { console.error(e); UI.toast(e.message || '共有データを読み込めませんでした', 'error'); this._empty(); }
     this._timer = setInterval(() => this.check(), this.POLL);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) this.check(); });
@@ -150,6 +161,11 @@ const Share = {
   async _apply(sh, first) {
     const data = await this._open(sh);
     if (!data) { if (first) this._empty(); return false; }
+    this._show(sh, data, first);
+    return true;
+  },
+
+  _show(sh, data, first) {
     this._text = JSON.stringify(data);
     this.savedAt = sh.savedAt;
     Store.replace(JSON.parse(this._text), '共有データ');
@@ -158,6 +174,24 @@ const Share = {
     return true;
   },
 
+  reload: () => location.reload(),
+  /** 公開データの版が、このプログラムより新しい（同期でプログラムが届く途中）。開き直すのは同じ版について1回だけ。
+      開き直したなら・待っているなら true */
+  waiting: null,                   // 閲覧側：受け取り待ちの新しい版
+  versionGate(sh) {
+    if (!sh || !sh.version || !Updater.newer(sh.version, APP.version)) { this.waiting = null; return false; }
+    const key = APP.key('reloadedFor'), at = APP.key('reloadedAt');
+    const last = Number(sessionStorage.getItem(at)) || 0;
+    if (sessionStorage.getItem(key) !== sh.version || Date.now() - last > 5 * 60000) {   // 同じ版は5分に1回まで開き直す
+      sessionStorage.setItem(key, sh.version); sessionStorage.setItem(at, String(Date.now()));
+      this.reload(); return true;
+    }
+    this.waiting = sh.version;          // 待つ間も、データは今のプログラムで見せる
+    this._bar();
+    return false;
+  },
+
+
   /** 新しくなっていれば読み込み直す */
   async check() {
     if (this._busy || document.hidden) return;
@@ -165,6 +199,7 @@ const Share = {
     this._busy = true;
     try {
       const sh = await this._load();
+      if (sh && this.versionGate(sh)) return;
       if (sh && sh.savedAt !== this.savedAt) {
         const first = !this.savedAt;
         if (await this._apply(sh, first) && !first) UI.toast('最新のデータに更新しました');
@@ -182,4 +217,3 @@ const Share = {
   },
 };
 
-Store.readOnly = Share.viewer;

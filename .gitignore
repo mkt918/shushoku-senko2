@@ -10,12 +10,15 @@
 !/00_設計プラン.md
 !/タスク.md
 !/データフロー図.md
+!/仕様書.md
+!/docs/
 !/起動.bat
 !/site/
 !/tools/
 
 # 念のため：許可した場所の中でも、データになりうるものは無視する
 *.json
+!/site/files.json
 shared-data.js
 *.xlsx
 *.xlsm
@@ -26,3 +29,5 @@ shared-data.js
 *.pdf
 *.zip
 *.log
+__pycache__/
+*.pyc

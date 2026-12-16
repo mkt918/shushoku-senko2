@@ -30,7 +30,7 @@ const UI = {
     const view = $('#view');
     view.innerHTML = '';
     if (!pos) { view.scrollTop = 0; window.scrollTo(0, 0); }
-    document.title = `${page.title}｜就職選考 統合管理`;
+    document.title = `Polare｜${page.title}`;
     if (page.ready === false) {
       view.innerHTML = `
         <div class="page-head"><h1>${esc(page.title)}</h1></div>
@@ -78,16 +78,50 @@ const UI = {
     $('#nav').innerHTML = html;
   },
 
+  /** 上の帯：いまの役割とログアウト */
+  renderRole() {
+    const el = $('#roleBox'); if (!el) return;
+    el.innerHTML = Auth.role ? `<span class="role-badge role-${Auth.role}">${Auth.role === 'admin' ? '管理者' : '閲覧'}</span><button class="btn btn-sm" id="btnLogout">ログアウト</button>` : '';
+    const b = $('#btnLogout');
+    if (b) b.addEventListener('click', async () => {
+      if (Store.dirty && !Store.readOnly && !await UI.confirm('ファイルに保存していない変更があります（このブラウザの一時保存には残っています）。\nログアウトしますか？', { ok: 'ログアウト' })) return;
+      Auth.logout();
+    });
+  },
+
   renderFileBar() {
     const d = Store.data;
     $('#yearLabel').textContent = nendoLabel(d.year);
     if (Store.readOnly) { Share._bar(); return; }     // 閲覧専用：最終更新の時刻を出す
-    $('#fileName').textContent = Store.fileName || '（未保存の新規データ）';
-    const st = $('#saveState');
-    const t = Store.lastSavedAt, stamp = t ? `　最終保存 ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` : '';
-    st.textContent = (Store.dirty ? '未保存の変更あり（Ctrl+S で保存）' : '保存済み') + stamp;
-    $('.top').classList.toggle('is-dirty-bar', !!Store.dirty);
-    st.className = 'save-state ' + (Store.dirty ? 'is-dirty' : 'is-clean');
+    $('#fileName').textContent = Store.fileName || '（保存先が決まっていない新しいデータ）';
+    const st = $('#saveState'), act = $('#saveAct');
+    const hm = t => t ? `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` : '';
+    const A = typeof AutoSave !== 'undefined' ? AutoSave : { state: Store.dirty ? 'pending' : 'saved' };
+    const S = {   // 状態 → [文言, 黄色の帯か, ボタン]（設計 7.3）
+      saved: [Store.dirty ? '保存を待っています' : (A.savedAt || Store.lastSavedAt ? `自動保存しました ${hm(A.savedAt || Store.lastSavedAt)}` : '保存済み'), false, ''],
+      pending: ['保存しています…', false, ''],
+      writing: ['保存しています…', false, ''],
+      retry: ['保存をやり直しています…', false, ''],
+      nofile: ['保存先がまだ決まっていません', true, '<button class="btn btn-sm btn-primary" data-sa="as">保存先を決める</button>'],
+      denied: ['自動保存が止まっています（書き込みの許可が必要です）', true, '<button class="btn btn-sm btn-primary" data-sa="flush">自動保存を再開</button>'],
+      failed: [`保存できませんでした（${A.error || '理由は不明'}）`, true, '<button class="btn btn-sm btn-primary" data-sa="flush">もう一度</button>'],
+      conflict: ['ファイルが別の場所で変更されたため、自動保存を止めています', true, '<button class="btn btn-sm btn-primary" data-sa="check">もう一度確かめる</button>'],
+    }[A.state] || ['', false, ''];
+    st.textContent = S[0];
+    st.className = 'save-state ' + (S[1] ? 'is-dirty' : 'is-clean');
+    $('.top').classList.toggle('is-dirty-bar', S[1]);
+    if (act) {
+      act.innerHTML = S[2] + (A.needPerm ? '<button class="btn btn-sm" data-sa="perm">共有・バックアップの許可</button>' : '');
+      act.querySelectorAll('[data-sa]').forEach(btn => btn.addEventListener('click', async () => {
+        try {
+          const k = btn.dataset.sa;
+          if (k === 'as') await Store.saveAs();
+          else if (k === 'perm') await AutoSave.grantFolders();
+          else if (k === 'flush') await AutoSave.flush();
+          else { AutoSave.state = 'pending'; await AutoSave.flush(); }
+        } catch (e) { console.error(e); UI.toast(e.message || '保存に失敗しました', 'error'); }
+      }));
+    }
   },
 
   toast(msg, kind = 'ok') {

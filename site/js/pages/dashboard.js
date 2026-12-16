@@ -68,7 +68,6 @@ Pages.register({
     const decided = Apps.currents().filter(x => x.a.result === '内定').length;
     const neverSaved = !Store.fileName;
     const st = this.status();
-    const online = /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
     view.innerHTML = `
       <div class="page-head">
@@ -78,10 +77,17 @@ Pages.register({
 
       ${!d.settings.school.name ? '<div class="notice notice-info"><b>最初に、<a href="#/settings">設定</a>で学校情報を入力してください。</b> 学校名・住所・電話・校長名・進路指導主事名・管内の市町などが、帳票や様式13に入ります。保存したデータファイルを開くと、そこに入っている学校情報が使われます。</div>' : ''}
 
-      ${neverSaved ? `<div class="notice notice-warn">
-        <b>まだデータファイルに保存していません。</b> 入力内容はこのブラウザに一時保存されていますが、PCの入れ替えやブラウザの掃除で消えることがあります。
-        右上の「名前を付けて保存」で、共有しない場所（USB など）に保存してください。
+      ${neverSaved && !Store.readOnly ? `<div class="notice notice-warn">
+        <b>保存先のデータファイルがまだ決まっていません。</b> 入力内容はこのブラウザに一時保存されていますが、PCの入れ替えやブラウザの掃除で消えることがあります。
+        上の帯の［保存先を決める］で、SharePoint の同期フォルダの中に保存してください。以後は自動で保存されます。
       </div>` : ''}
+
+      ${Updater.available && Auth.role === 'admin' ? `<div class="notice notice-info" id="dashUpdate"><b>新しい版 v${esc(Updater.available.version)} があります。</b> 区切りのよいところで更新してください（データは書き換えません）。 <button class="btn btn-sm btn-primary" id="dashUpdateGo">更新する</button></div>` : ''}
+
+      ${localStorage.getItem(APP.key('pinTip')) ? '' : `<div class="notice notice-info" id="pinTip">
+        <b>タスクバーから開けるようにしておくと便利です。</b> デスクトップの「Polare 就職選考」のアイコンを右クリックし、［タスクバーにピン留めする］を選んでください（スタートメニューにも入っています）。
+        <button class="btn btn-sm" id="pinTipClose">わかった</button>
+      </div>`}
 
       <div class="stats">
         <a class="stat" href="#/jobs"><span class="stat-label">求人票</span><span class="stat-val">${d.jobs.length}</span><span class="stat-unit">件</span></a>
@@ -112,19 +118,16 @@ Pages.register({
       <section class="card card-quiet">
         <h2>データの扱い</h2>
         <ul class="plain">
-          <li>このサイトはインターネットに接続しません。データは保存した JSON ファイル1つにまとまります。</li>
-          <li>生徒の個人情報を含むため、保存先は校内の決められた場所（または USB）にしてください。</li>
-          <li>作業の終わりには右上の「上書き保存」（Ctrl+S）を押してください。</li>
+          <li>生徒のデータはインターネットに送りません。データは、管理者のパスワードで暗号化した JSON ファイル1つにまとまります（通信するのは、管理者のアプリが新しい版のプログラムを GitHub から取ってくるときだけです）。</li>
+          <li>入力した内容は、数秒で自動的にデータファイルへ保存されます。上の帯が黄色になったら、出ているボタンを押してください。</li>
+          <li>保存先は、SharePoint の同期フォルダの中の決められた場所にしてください。</li>
         </ul>
-      </section>
+      </section>`;
 
-      ${online ? `<section class="card card-quiet">
-        <h2>配布用の zip（USB・インターネットのない PC 用）</h2>
-        <p>このサイト一式（プログラムと説明書。<b>データは入っていません</b>）を zip でダウンロードできます。展開して「起動.bat」をダブルクリックすると、インターネットなしで使えます。</p>
-        <p><a class="btn btn-primary" href="download/shushoku-senko.zip" download>zip をダウンロード（v${esc(APP.version)}）</a></p>
-        <p class="help">ダウンロードした zip は、右クリック →［プロパティ］→［許可する］にチェックを入れてから展開してください。zip の中のまま「起動.bat」を開くと動きません。</p>
-      </section>` : ''}`;
-
+    const upd = $('#dashUpdateGo', view);
+    if (upd) upd.addEventListener('click', () => Updater.ui('apply'));
+    const pin = $('#pinTipClose', view);
+    if (pin) pin.addEventListener('click', () => { localStorage.setItem(APP.key('pinTip'), '1'); $('#pinTip', view).hidden = true; });
     $$('[data-task]', view).forEach(cb => cb.addEventListener('change', () => {
       if (cb.checked) d.tasks[cb.dataset.task] = true; else delete d.tasks[cb.dataset.task];
       Store.changed();

@@ -1,28 +1,35 @@
-# 就職選考統合サイト　開発メモ（引き継ぎ用）
+# Polare（就職選考統合サイト）　開発メモ（引き継ぎ用）
+
+画面・アイコン・配布物での名前は **Polare**（2026-12-16 に KJ が決めた。イタリア語の Stella Polare＝北極星から）。ショートカットと配布フォルダは「Polare 就職選考」。リポジトリ名・ブラウザ内の保存の名前（`shushoku-senko2`）・保存ファイルの `app: 'shushoku-senko'` は変えない。
 
 校内の就職選考（学校斡旋）業務を、1つのスタンドアロン HTML に統合するプロジェクト。
 設計の全体像と、移行・引き継ぎの手順は [設計書.md](設計書.md)、最初の計画と決定事項は [00_設計プラン.md](00_設計プラン.md) を参照。
 
-データの流れ（DFD）は [データフロー図.md](データフロー図.md)。処理 P1〜P9 とデータストア D1〜D5 の名前はここに合わせる。機能を足したら DFD も直す。
+データの流れ（DFD）は [データフロー図.md](データフロー図.md)、何ができるかの一覧は [仕様書.md](仕様書.md)。処理 P0〜P12、データストア D1〜D6・ブラウザ内 B1〜B3・ファイル F1〜F4 の名前はここに合わせる。機能を足したら DFD と仕様書も直す。
 
 ## 絶対のルール
 
 - **GitHub に上げてよいのは、プログラムと文書だけ**（2026-10-15 にユーザーが決めた。それまでは「上げない」だった）。**データは絶対に上げない**：生徒・教員・企業担当者の情報を含むもの（保存した JSON、旧 Excel/Word、CSV、PDF、`dist/` の zip、`.claude/summaries/`）。
   - `.gitignore` は**許可リスト方式**（書いたもの以外は、すべて無視する）。新しいファイルやフォルダを上げたいときは、そこに足す。
-  - リポジトリ（`mkt918/shushoku-senko`）は**公開（public）**。2026-10-15 にユーザーが決め、学校情報を消して履歴を作り直したうえで公開し、GitHub Pages（`.github/workflows/pages.yml`、`site/` を配信）で使う形にした。
+  - リポジトリ（`mkt918/shushoku-senko2`。2026-12-15 に `mkt918/shushoku-senko` を履歴ごと複製した）は**公開（public）**。**GitHub Pages では配信しない**（2026-12-16 に KJ が決めた。Web では動かさず、GitHub はプログラムを配る場所だけ）。配布は `v` タグの push で Releases に zip を載せる（`.github/workflows/release.yml`）。
   - **学校を特定できる情報（学校名・住所・電話・管内の市町・校長や担当者の名前・メールアドレス。**学科名と番号の範囲の既定、安定所の一覧（`OFFICE_CODES`）と県名の判定（`Derive.withPref`）は、このままでよい**：2026-11-21 にユーザーが決めた）は、コード・文書・例のどこにも書かない**。既定は空欄で、利用者が「設定」に入力する（保存した JSON に入る）。画面の入力例は `〇〇` や `000-0000` にする。コミットの作者のメールは GitHub の noreply アドレスを使う。
-  - Pages は誰でも開けるが、**データは入っていない**（生徒のデータは各自のブラウザと、自分で保存する JSON にしかない）。サイトを更新したいときは、push するだけで反映される。
+  - Releases の zip にも、自動更新が取ってくるファイルにも、**データは入っていない**（生徒のデータは各自のブラウザと、自分で保存する暗号化した JSON にしかない）。学校に新しい版を届けるときは、`APP.version` を上げて `python3 tools/make_files_json.py` を実行・コミットし、KJ の了解を得てタグ `v{版}` を push する。
   - 上げる前に、実名が混ざっていないかを確かめる（`dist` を作る `tools/build_zip.py` も、配布物には禁止ファイルが入らないことを確かめる）。
 - **個人名を扱わない**：既存の Excel/Word には生徒・教員・企業担当者の実名が入っている。
   - 読むときは、構造（シート名・見出し・数式）と数値だけを出力する。氏名の列は print しない。
   - コード・コメント・ドキュメント・テストデータに実名を書かない。テストは「生徒1」「ダミー1株式会社」などのダミーを使う。
   - 校長名・進路指導主事名は `settings.school.principal / director`（空欄が既定）から差し込む。
-- **ネットに接続しない**：外部の CDN やフォントは読み込まない。ライブラリは `site/lib/` に同梱する（今は SheetJS 0.20.3 のみ）。
+- **生徒のデータは外部に送らない**（2026-12-16 に「ネットに接続しない」から変えた）。外部と通信してよいのは、管理者のアプリが GitHub から新しい版のプログラムを取ってくるとき（`js/update.js`、`api.github.com` と `raw.githubusercontent.com` への読み取りだけ）。外部の CDN やフォントは読み込まない。ライブラリは `site/lib/` に同梱する（SheetJS 0.20.3、PptxGenJS 3.12.0）。
 - **学籍（1・2・3年の番号）はすべて4桁の数字**という前提。共通関数 `studentNo(v)`（4桁でなければ `''`）と `badStudentNo(v)`（取り込みで弾く理由）を使う（core.js）。`digits()` で直接取り出さない。クラスは `no3.charAt(1)`、学科は番号の範囲（`deptOf`）で決まる。
 - **ES Modules を使わない**：`file://` で開くため、`<script src>` による通常スクリプトで読み込む。
 - UI の変更後にスクリーンショットは撮らない（ユーザーの方針）。確認は `node --check` と、ブラウザのコンソールや JS 実行による軽い確認で行う。
 
-## E2E テスト（`tools/e2e/`）
+## テスト（`tools/test/`・`tools/e2e/`）
+
+- **合否を返すテスト**：`node tools/test/run.mjs [名前の一部]`（`*.test.mjs` はブラウザで、`*_test.py` は Python で）。ログイン・アカウント・自動保存・自動更新・起動.bat・配る一覧と zip を確かめる。機能を足したら、ここにテストを先に書く。
+- Linux（このクラウドの環境）では `E2E_BROWSER=<Chromium の場所> E2E_ARGS="--no-sandbox --disable-background-networking --disable-component-update"` を付ける。
+- テストの起動（`lib.mjs` の `boot`）は、テスト用のパスワード `e2e-test-pass` で暗号化した空のデータを一時保存に置き、本物のログイン画面を通る。その日の新しい版の確認は済んだ扱いにする（テスト中に GitHub へ通信しない）。
+
 
 全画面・全ボタン・印刷・表示の崩れを、Edge のヘッドレスで確かめる道具（使い方は `tools/e2e/README.md`）。2026-12-01 の点検で作った。デバッグを頼まれたら、まずこれを流す（利用者が `/debug` 系で依頼したときは、画像も見て確かめる）。
 
@@ -34,8 +41,8 @@
 
 ## 起動と動作確認
 
-- 利用者：`site/index.html` をダブルクリック（Edge / Chrome）。
-- 起動用：`起動.bat`（プロジェクト直下。ASCII のみ・CRLF で保存すること。Edge → Chrome → 既定ブラウザの順に `--app` で開く。`起動.bat test` で URL だけ表示して終了する）
+- 利用者：`起動.bat`、または起動.bat が作るアイコン「Polare 就職選考」（スタートメニュー・デスクトップ）。
+- 起動用：`起動.bat`（プロジェクト直下。ASCII のみ・CRLF で保存すること。Edge → Chrome → 既定ブラウザの順に `--app` で開き、続けて PowerShell でショートカットを作る（名前は文字コードから組み立てる。失敗しても起動は止めない）。`起動.bat test` で URL だけ表示して終了する）。リポジトリの中では LF で持つ（`.gitattributes`）ので、自動更新は CRLF に直して書く。
 - 開発時の確認：プレビュー欄は `file://` のスクリプトを実行しない。`.claude/launch.json` の `site`（python http.server 8765）を `preview_start` で起動し、`javascript_tool` で動かして確かめる。
   - `window.print` は `window.print = () => {}` に差し替えてから試す。
   - 終わったら `localStorage.clear()` と `preview_stop` を行う。
@@ -45,7 +52,11 @@
 
 | ファイル | 役割 |
 |---|---|
-| `index.html` | 画面の枠。スクリプトの読み込み順：lib → core → ui → excel → watch → docs → pages/planned → 各ページ → auth → app |
+| `index.html` | 画面の枠。スクリプトの読み込み順：lib → core → autosave → ui → excel → watch → backup → share → update → … → pages/planned → 各ページ → auth → app |
+| `js/autosave.js` | `AutoSave`（ファイルへの自動保存。5秒・最長60秒、許可がなければ聞かずに上の帯で知らせる、書く前に `Store.fileStamp` で別の場所の変更を確かめる） |
+| `js/auth.js` | `Auth`（ログイン。データを開けるかで管理者／閲覧を決める） |
+| `js/boot.js` | `Boot`（起動アニメーション `#splash`。最低 0.9 秒見せ、そのあいだに IndexedDB・一時保存・公開データの読み込みを並べて済ませてから、`Auth.gate`。動きを減らす設定では待たない） |
+| `js/update.js` | `Updater`（自動更新。`site/files.json` どおりに取ってきて照合し、プログラムのフォルダを入れ替える） |
 | `css/app.css` | 画面と印刷のスタイル。色は `:root` の変数。印刷用のクラスは `.p-page .p-title .p-meta .p-table .p-note .p-shade` |
 | `js/core.js` | ユーティリティ（`$ esc uid toHalf num digits reiwa nendoLabel todayISO`）、分類マスタ、`defaultSettings`、`blankData/normalizeData`、`Derive`（求人の派生値）、`Store`（保存）、`blankStudent/Students`、`Points`（校内選考ポイント）、`blankApplication/Apps/RESULTS` |
 | `js/ui.js` | `Pages`（登録とナビ）、`UI`（route/refresh/toast/modal/confirm）、`Form`（フィールド定義から入力欄を生成・読み取り）、`sortRows`、`Print.open` |
@@ -99,25 +110,43 @@
 - **選考会議の「枠」**：（2026-10-15 追記：確定の入力はチェックボックス。確定がまだの人は第1希望を「押さえている」とみなし、下位の同じ求人も取り消し線にする。成績未入力で順位がない人も並び順で上下を決める）求人票1枚に対して1人が就職できる前提。`Jobs.capacity(job)`＝求人数（空欄・0 は 1）。`Selection.rowHtml` が、自分より**上位**（`jobRank` が小さい）で確定した人数 ≧ 枠 のとき `is-taken`（縞の背景＋取り消し線）、自分が確定していて同順位も含めて枠を超えるとき `is-over`（赤）にする。取り消し線でも選択は禁止しない。**会議資料の印刷の取り消し線は、上位で確定した人数が求人数に達したときだけ**（2026-10-20 にユーザーが指定。求人数5人なら5人確定してから。以前は1人でも確定すれば引いていた）。「何位 番号 氏名 指名済」は常に出す。画面の取り消し線（`is-taken`）はそのまま。希望者は `jobStats().entries`（順位つき）から表示。確定案（`autoPropose`）も同じ枠を使う。
 - **取り込み様式のダウンロード**：`ImportTypes.<type>.template()`（grades / course / special / **jobs＝現行の形式** / **handy＝Handyの形式**）、一覧ダイアログは `Importer.templates(only)`（`only` に種類を渡すと、その様式だけを出す。求人票の画面は `['jobs','handy']`、生徒・成績は `['grades','course','special']`）。**求人票の様式は2種類**：`jobs` は旧「00_求人票データ」と同じ30列の見出し（＋追加欄 区分・電話番号）、`handy` は説明資料の「読み取り項目」70項目の見出し。どちらも自分の様式を取り込める（往復）ことと、実データ（02の958件・03の964件）が読めることを確認済み。ダウンロードしたファイルを再び取り込めること（往復）を確認済み。見出しの文字を変えたら、`detect` / `parse` と `template` の両方を直す。
 
-## 起動時のパスワード（簡易の鍵）
+## ログイン（管理者／閲覧）（2026-12-16、v0.7.0）
 
-- `js/auth.js`（`Auth`）。このブラウザで初めて開くときだけ聞き、合っていれば覚える（localStorage にはハッシュだけ）。設定の「ロックする」で覚えを消せる。
-- 初期のパスワードは暫定のもの（公開リポジトリのため、文書には書かない。ユーザーに聞く）。ソースにはハッシュ（SHA-256＋塩）だけを書く。変えるときは、コンソールで `Auth.make('新しいパスワード')` を実行し、出た文字列を `PASS_HASH` に貼る。
-- **本当の防御ではない**（ソースを読める人は回避できる。生徒のデータも暗号化されない）。「うっかり開かれない」ための鍵。本気で守るなら、保存する JSON をパスワードで暗号化する機能（WebCrypto の AES-GCM）を足す。ユーザーにもそう説明済み。
-- `app.js` の処理は `main()` にまとめてあり、`Auth.gate(main)` で始める。パスワードを通るまで、画面（ナビ・データ）は作られない。
+- `js/auth.js`（`Auth`）。起動時のパスワード（ソースのハッシュ `PASS_HASH`）は**廃止**した（公開リポジトリに載り、全員が同じパスワードになるため）。
+- 確かめるための情報はどこにも置かず、**そのパスワードでデータを開けるか**で確かめる（`Auth.tryLogin`）。B1（一時保存）を開けたら管理者、F3（`shared-data.js`）を開けたら閲覧。`?view=1`（`閲覧.html`）なら F3 を先に試す。前後の空白を除いたものも試す。パスワードは覚えない（毎回聞く）。
+- 管理者のパスワード＝データの暗号化のパスワード（`Store.crypt`）。閲覧のパスワード＝`settings.account.viewerPass`（F3 だけを暗号化。`Share.viewerCrypt`）。同じにはできない（`Settings.setViewerPass`）。
+- 一時保存がない PC の管理者は［管理者として、データファイルを開く］（`Auth.openFileAsAdmin`）。暗号化していないファイルなら管理者のパスワードを決めさせる。データがなければ［はじめて使う］（`Auth.startNew`）。
+- **暗号化は必須**。暗号化をやめる道はない。［このブラウザの一時保存を消す］は、消したあとログアウトする。
+- `app.js` は `Auth.gate(main)` で始まり、`main(role)` を呼ぶ。`Store.readOnly` は役割で決まる。
+- アプリの中の「張り紙」で、フォルダを開ける人がファイルを直接いじることは止められない（KJ に説明済み、2026-12-16）。
 
-## 自動バックアップ・配布 zip（2026-10-16）
+## 自動バックアップ（2026-10-16）
 
-- `js/backup.js`（`Backup`）：設定で選んだフォルダ（ハンドルは IndexedDB、キー `backupDir`。`Watch._db` を共用）に、保存のたびに `{ファイル名}_バックアップ_YYYYMMDD-HHMM.json` を書く。10分に1回まで、新しい30個を残す。`Store._backup(body)` から呼ぶ（失敗しても保存は成功のまま）。
-- 配布 zip は、Pages のデプロイで `tools/build_zip.py` を実行し、`site/download/shushoku-senko.zip` に置く。ホームの「配布用の zip」はインターネット上（localhost 以外の http/https）で開いたときだけ出る。zip はリポジトリに入れない（`dist/` は上げない）。
+- `js/backup.js`（`Backup`）：設定で選んだフォルダ（ハンドルは IndexedDB、キー `backupDir`。`Watch._db` を共用）に、保存のたび（自動保存を含む）に `{ファイル名}_バックアップ_YYYYMMDD-HHMM.json` を書く。10分に1回まで、新しい30個を残す。`Store._backup(body)` から呼ぶ（失敗しても保存は成功のまま）。
 
-## 保存ファイルの暗号化（2026-10-16）
+## 自動保存（2026-12-16、v0.7.0）
 
-- 設定の「データの暗号化」でパスワードを決めると、保存する JSON と一時保存（localStorage）を暗号化する。`core.js` の `Crypt`（PBKDF2-SHA256 20万回→AES-GCM 256）。鍵は `Store.crypt`（メモリだけ。パスワードは持たない）。
-- ファイル：`{ app, enc, iter, salt, iv, data }`（`Crypt.isEnc`）。開くときは `Store._loadText` がパスワードを聞く。書くときは `Store._payload()`。
-- 一時保存も暗号化され、起動時は `app.js` がパスワードを聞いて復元する（キャンセルすると空で始まり、何か入力すると上書きされる）。
-- **起動のパスワードで自動的に開く（2026-10-30）**：暗号化を使っているあいだ（`Auth.encOn()`＝localStorage の `shushoku-senko:encOn`。設定で暗号化を決める・暗号化ファイルを開くと付き、やめると消える）は、起動のたびに起動のパスワードを聞く（覚えは使わない）。入れた文字列は `Auth.pw`（メモリだけ）に持ち、暗号化ファイルを開く・一時保存を復元するとき、まず `Auth.tryOpen` で試して、合えば聞かずに開く。違えば従来どおり聞く。暗号化のパスワードを起動と同じにしておくのが前提。閲覧側（Share）は鍵を IndexedDB に覚えるので対象外。
-- **パスワードを忘れると開けない。** WebCrypto が使えない環境（`Crypt.ok()` が偽）では設定に出ない。
+- `js/autosave.js`（`AutoSave`）。`Store.changed()` が `AutoSave.touch()` を呼ぶ。入力が `IDLE_MS`（5秒）止まったら、または最初の変更から `MAX_MS`（60秒）で、`Store.fileHandle` に `Store._payload()` を書き、`Store._saved()`・`Store._backup()`（バックアップと公開）。
+- 自動では何も聞かない：`queryPermission` が granted でなければ書かずに `denied`（上の帯に［自動保存を再開］。ボタンの中で `requestPermission`）。保存先がなければ `nofile`。書けなければ `RETRY_MS`（30秒）あけて合わせて3回、だめなら `failed`。
+- **別の場所の変更**：`Store.fileStamp = { lastModified, size, hash }`（最後に読んだ・書いた中身の SHA-256。B1 の付帯情報にも入れて起動をまたぐ）。書く前に `checkStamp()`。更新日時・大きさが違っても、中身のハッシュが同じなら同じとみなす（OneDrive の同期の印付け）。違えば `conflict` で止め、［ファイルを開き直す］［こちらで上書きする］［別の名前で保存する］。
+- ログインのあと `AutoSave.onLogin()`：保存先を戻し、ファイルのほうが新しければ、一時保存に未保存がなければ読み直し、あれば2択。
+- ［上書き保存］は［今すぐ保存］（`Store.save` → `AutoSave.flush`）。上の帯の表示は `UI.renderFileBar`（状態ごとの文言とボタン）。
+- **平文で書かない**（2026-12-16 の全体レビューで直した）：`Store._payload()` は鍵（`Store.crypt`）がなければ例外、`_writeAutosave()` は鍵がなければ書かない。`Auth.logout()` は一時保存の時計を止めてから鍵を捨てる。
+- 書いている間の変更は `Store.rev`（変更の通し番号）で見分け、未保存のまま残して書き直す。別のデータを開くと `AutoSave.gen` が進み、書きかけの保存は古い保存先に書かずにやめる。許可が切れていてこちらに未保存がなければ、ファイルのほうが新しいときは黙って読み直す。
+- 自動保存からのバックアップ・公開は許可を聞かない（`Store._backup(body, false)`）。許可が要れば上の帯に［共有・バックアップの許可］（`AutoSave.needPerm`、`grantFolders`）。
+
+## 配布と自動更新（2026-12-16、v0.7.0）
+
+- 配布：`v` タグの push で `.github/workflows/release.yml` が、タグ＝`APP.version` と `site/files.json` が最新かを確かめ、`tools/build_zip.py` で `dist/Polare 就職選考_v{版}.zip` を作って Releases に載せる。GitHub Pages（`pages.yml`）はやめた。
+- `site/files.json`（`tools/make_files_json.py`）：配るファイル（`起動.bat`・`はじめにお読みください.txt`・`site/` の下。`shared-data.js`・`download/`・`前の版/`・`.json` を除く）の一覧と、`sha256`・`size`。テキストは LF にそろえて数える（raw.githubusercontent.com が LF を返すため）。`起動.bat` は `eol:'crlf'`、説明書は `src:'tools/readme_template.txt'`・`eol`・`bom`・`fill:'version'` を当てたあとで数える（`Updater.transform` と同じ手順）。**ファイルを足す・変えたら、`python3 tools/make_files_json.py` を実行してコミットする**（CI の `--check` と `build_zip.py` が止まる）。
+- 自動更新（`js/update.js`、`Updater`）：管理者のログイン後に1日1回（`APP.key('updateCheckedAt')`）`api.github.com/.../releases/latest` を確かめ（404・403・通信エラーは黙ってやめる）、新しければ上の帯（`#updateBox`）とホームで知らせる。［更新する］で `raw.githubusercontent.com/{REPO}/{タグ}/{src か path}` を全部取ってきて照合し、1つでも違えば何も書かない。合えば `前の版/` に写し、`updateHalf` の印を付けて書き換え、一覧から消えたファイルを消す。プログラムのフォルダ（`起動.bat` と `site` が入ったフォルダ）のハンドルは IndexedDB の `programDir`。書いている間は `更新中.txt`（10分以内なら `busy`）。途中で止まったら、次のログインで［前の版に戻す］（`Updater.rollback`）。
+- 閲覧側：F3 の `version` がプログラムより新しければ、同じ版について1回だけ開き直す（`Share.versionGate`、`sessionStorage`）。
+
+## 保存ファイルの暗号化（2026-10-16、2026-12-16 に必須に）
+
+- `core.js` の `Crypt`（PBKDF2-SHA256 20万回→AES-GCM 256）。鍵は `Store.crypt`（メモリだけ。パスワードは持たない）。保存ファイル・一時保存・バックアップは管理者のパスワード、公開データは閲覧のパスワード。
+- ファイル：`{ app, enc, iter, salt, iv, data }`（`Crypt.isEnc`）。開くときは `Store._loadText` がまずログインのパスワード（`Auth.pw`）で試し、違えば聞く。書くときは `Store._payload()`。
+- **パスワードを忘れると開けない。**
 
 ## 帳票のレイアウト（設定で直せる）
 
@@ -172,7 +201,8 @@
 
 ## 共有（みんなで同じ最新データを見る）（2026-10-23）
 
-- 目的：編集は1人、ほかの先生は閲覧専用で、いつでも最新を見られる。置き場所は SharePoint の同期フォルダ（NAS は見送り）。サーバー・外部通信は使わない。
+- 目的：編集は1人、ほかの先生は閲覧専用で、いつでも最新を見られる。置き場所は SharePoint の同期フォルダ（NAS は見送り）。サーバーは使わない。
+- **v0.7.0 で変わったこと**：公開データは閲覧のパスワード（`settings.account.viewerPass`）で暗号化し、`version` を入れる。閲覧の人は閲覧のパスワードでログインし、その鍵で開く（IndexedDB の `shareKey` に鍵を覚える仕組みはやめた）。下の古い記述のうち、暗号化・鍵の覚えについてはこちらが正しい。
 - `js/share.js`（`Share`）。**編集側**：設定「みんなで見る」で公開フォルダ（同期した `site` フォルダ）を一度選ぶ（ハンドルは IndexedDB、キー `shareDir`）。上書き保存・名前を付けて保存のたびに `Store._backup` から `Share.after(body)` が呼ばれ、`shared-data.js`（`window.SHARED_DATA={savedAt,payload}`。payload は保存と同じ中身で、暗号化の設定があれば暗号化のまま）を書く。
 - **閲覧側**：`site/閲覧.html`（→ `index.html?view=1`）をダブルクリック。`Share.viewer` が真だと `Store.readOnly`。`<script src="shared-data.js?t=...">` で読み込む（`file://` でも動くようにするため。fetch は使えない）。30秒ごと・タブに戻ったときに `savedAt` を比べ、変わっていれば入れ替えて `UI.refresh()`（ダイアログを開いている間は待つ）。閲覧には File System Access API は要らない。
 - 閲覧専用の作り：`Store.changed()` は `Share.reject()`（保存済みの状態に戻して通知）。`open/save/saveAs` は何もしない。ブラウザの一時保存は読まない・書かない。ボタンは `.view-only` で隠す。
@@ -183,7 +213,7 @@
 
 ## 配布（zip）
 
-- **作り方**：`python tools/build_zip.py`（プロジェクト直下）→ `dist/就職選考統合管理_v{バージョン}.zip`。
+- **作り方**：`python tools/build_zip.py`（プロジェクト直下）→ `dist/Polare 就職選考_v{バージョン}.zip`（タグの push で CI も同じものを作り、Releases に載せる）。
   - **この PC では `python` が Windows のストア用ダミー（WindowsApps）に当たって失敗する**ことがある。実体は `%LocalAppData%\Python\bin\python.exe`（`.claude/launch.json` もこの実体のパスにしてある）。PATH や「アプリ実行エイリアス」の変更は、ユーザーの設定なので勝手に触らない。
   - バージョンは `site/js/core.js` の `APP.version`。配布のたびに上げる。
   - スクリプトが、JS の構文・index.html が読み込むファイルの存在・外部通信の有無・配布してはいけない種類のファイル（json／Excel／Word／CSV／PDF）を確かめてから作る。

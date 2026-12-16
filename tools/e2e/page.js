@@ -107,6 +107,52 @@ window.E2E = {
     return [...new Set(out)].slice(0, 10);
   },
   wait: (ms = 60) => new Promise(r => setTimeout(r, ms)),
+  /** 模擬のファイル（File System Access API の形だけ）。failNext 回だけ書き込みに失敗、perm で許可、bump(中身) で別の PC が書いたふり、delay で書き込みを遅らせる */
+  mockFile(name = 'data.json', text = '') {
+    const f = {
+      kind: 'file', name, text, mtime: 1, perm: 'granted', failNext: 0, writes: 0, delay: 0,
+      async queryPermission() { return f.perm; }, async requestPermission() { return f.perm; },
+      async getFile() { const s = f.text; return { name, size: new Blob([s]).size, lastModified: f.mtime, text: async () => s }; },
+      async createWritable() {
+        if (f.failNext > 0) { f.failNext--; throw new DOMException('同期中', 'NoModificationAllowedError'); }
+        let buf = '';
+        return { async write(x) { buf += typeof x === 'string' ? x : await new Blob([x]).text(); }, async close() { if (f.delay) await new Promise(r => setTimeout(r, f.delay)); f.text = buf; f.mtime += 10; f.writes++; } };
+      },
+      bump(s) { f.text = s; f.mtime += 1000; },
+    };
+    return f;
+  },
+  /** 模擬のフォルダ（File System Access API の形だけ）。files[パス] に中身（文字列）、dirs に下のフォルダ */
+  mockDir(name = 'site', files = {}) {
+    const dir = {
+      kind: 'directory', name, files: Object.assign({}, files), dirs: {}, perm: 'granted', failWrite: null, writes: [],
+      async queryPermission() { return dir.perm; }, async requestPermission() { return dir.perm; },
+      async getFileHandle(n, o = {}) {
+        if (!(n in dir.files)) { if (!o.create) throw new DOMException('なし', 'NotFoundError'); dir.files[n] = ''; }
+        return E2E._mockFileIn(dir, n);
+      },
+      async getDirectoryHandle(n, o = {}) {
+        if (!dir.dirs[n]) { if (!o.create) throw new DOMException('なし', 'NotFoundError'); dir.dirs[n] = E2E.mockDir(n); }
+        return dir.dirs[n];
+      },
+      async removeEntry(n, o = {}) { if (n in dir.files) delete dir.files[n]; else if (dir.dirs[n]) delete dir.dirs[n]; else throw new DOMException('なし', 'NotFoundError'); },
+      async *entries() { for (const n of Object.keys(dir.files)) yield [n, E2E._mockFileIn(dir, n)]; for (const n of Object.keys(dir.dirs)) yield [n, dir.dirs[n]]; },
+      async *values() { for await (const [, h] of dir.entries()) yield h; },
+    };
+    return dir;
+  },
+  _mockFileIn(dir, n) {
+    return {
+      kind: 'file', name: n,
+      async getFile() { const s = dir.files[n]; return { name: n, size: new Blob([s]).size, lastModified: dir.mtime?.[n] || 1, text: async () => s, arrayBuffer: async () => new TextEncoder().encode(s).buffer }; },
+      async createWritable() {
+        if (dir.failWrite && dir.failWrite(n)) throw new DOMException('書けない', 'NoModificationAllowedError');
+        let buf = '';
+        return { async write(x) { buf += typeof x === 'string' ? x : new TextDecoder().decode(x instanceof Blob ? await x.arrayBuffer() : x); }, async close() { dir.files[n] = buf; dir.writes.push(n); (dir.mtime = dir.mtime || {})[n] = Date.now(); } };
+      },
+      async queryPermission() { return dir.perm; }, async requestPermission() { return dir.perm; },
+    };
+  },
   async closeModals() { $('#modalRoot').innerHTML = ''; $('#toast').innerHTML = ''; document.body.classList.remove('printing'); },
   /** 画面とタブの一覧 */
   tabSel: '.tabs [data-tab], .tabs button',

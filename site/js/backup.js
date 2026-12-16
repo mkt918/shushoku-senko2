@@ -2,7 +2,7 @@
 /* ============================================================
    自動バックアップ
    - 「設定」でバックアップ用のフォルダを一度だけ選ぶ（ハンドルはブラウザ内の IndexedDB に保存）
-   - 上書き保存・名前を付けて保存のたびに、日時入りのコピーをそのフォルダに書く（10分に1回まで）
+   - 保存のたび（自動保存を含む）に、日時入りのコピーをそのフォルダに書く（10分に1回まで）
    - 古いものから消して、最新の30個を残す。暗号化の設定があれば、コピーも暗号化される
    Edge / Chrome の File System Access API が必要。使えない環境では設定に出ない
    ============================================================ */
@@ -58,7 +58,7 @@ const Backup = {
    * 保存したあとに呼ぶ。body＝ファイルに書いた中身、fileName＝保存したファイル名。
    * force＝間隔に関係なく書く（設定の［今すぐバックアップ］）
    */
-  async after(body, fileName, force = false) {
+  async after(body, fileName, force = false, ask = true) {
     if (!this.supported()) return null;
     const h = await this.folder();
     if (!h) {
@@ -66,7 +66,10 @@ const Backup = {
       return null;
     }
     if (!force && Date.now() - this.lastAt < this.GAP) return null;
-    if (!await this.allowed(h, true)) { UI.toast('バックアップのフォルダに書き込めませんでした。「設定」の自動バックアップで、フォルダを選び直してください', 'warn'); return null; }
+    if (!await this.allowed(h, ask)) {
+      if (!ask) return 'perm';          // 自動保存の中では聞けない：上の帯の［共有・バックアップの許可］で聞く
+      UI.toast('バックアップのフォルダに書き込めませんでした。「設定」の自動バックアップで、フォルダを選び直してください', 'warn'); return null;
+    }
     const base = String(fileName || Store.defaultFileName()).replace(/\.json$/i, '');
     const name = `${base}_バックアップ_${this.stamp()}.json`;
     try {

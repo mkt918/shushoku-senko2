@@ -10,7 +10,7 @@ const run = async (name, js) => {
   try { const r = await b.ev(`(async()=>{ E2E.errors=[]; ${js} })()`); console.log(`\n## ${name}\n`, JSON.stringify(r)); }
   catch (e) { console.log(`\n## ${name}  中断`, e.message.slice(0, 400)); }
 };
-const reload = async () => { await b.send('Page.reload'); await sleep(1200); await b.ev(fs.readFileSync(new URL('./page.js', import.meta.url), 'utf8') + '\n1'); };
+const reload = async () => { await b.send('Page.reload'); await sleep(1200); await b.login(); await b.ev(fs.readFileSync(new URL('./page.js', import.meta.url), 'utf8') + '\n1'); };
 
 await run('ダイアログの入力欄に想定外の値を入れて保存', `
   const targets = [
@@ -103,9 +103,10 @@ await reload();
 await run('再読み込み後の復元', `return { name: Store.data.students[0] && Store.data.students[0].name, n: Store.data.students.length, dirty: Store.dirty, toast: $$('#toast .toast').map(t=>t.textContent), apps: Store.data.applications.length };`);
 
 for (const [label, raw] of [['壊れた JSON', '{"data":{"app":"shu'], ['別のアプリ', '{"data":{"app":"other"}}'], ['中身が null', '{"data":null}'], ['配列でない生徒', '{"data":{"app":"shushoku-senko","year":2026,"students":"x","jobs":null,"settings":null}}'], ['年がない', '{"data":{"app":"shushoku-senko"}}'], ['学科が空', '{"data":{"app":"shushoku-senko","year":2026,"settings":{"departments":[]}}}'], ['生徒の項目が欠けている', '{"data":{"app":"shushoku-senko","year":2026,"students":[{"id":"x","no3":"3101"}],"jobs":[{"id":"y"}],"applications":[{"id":"z","studentId":"x","jobId":"y","round":1,"pref":1,"confirmed":true,"result":"内定"}]}}']]) {
-  await b.ev(`localStorage.setItem(APP.storageKey, ${JSON.stringify(raw)}); window.onbeforeunload=null; Store.dirty=false; clearTimeout(Store._timer); Store._timer=null; Store._writeAutosave = function(){}; 1`);
-  await reload();
-  await run('壊れた一時保存：' + label, `
+  // ログインのあとは、壊れたデータはファイルを開く道からしか入らない（一時保存は暗号化されている）。同じ中身をファイルとして開く
+  let inner; try { inner = JSON.stringify(JSON.parse(raw).data); } catch (e) { inner = raw; }
+  await b.ev(`(async () => { E2E.load(3); try { await Store._loadText(${JSON.stringify(inner || '')}, 'x.json', null); } catch (e) { window.__openErr = e.message; } return 1; })()`);
+  await run('壊れたデータ：' + label, `
     const bad = []; const views = await E2E.views(); for (const v of views) { await E2E.open(v.page, v.tab); bad.push(...E2E.bad().map(x=>v.label+': '+x), ...E2E.errors.map(x=>v.label+': '+x)); E2E.errors=[]; }
     return { view: $('#view').textContent.trim().length > 20, students: Store.data.students && Store.data.students.length, bad: [...new Set(bad)].slice(0, 8) };
   `);
@@ -118,10 +119,10 @@ await run('壊れたファイルを開く', `
   return out;
 `);
 await run('保存→開くで同じ内容になる', `
-  E2E.load(170); const a = JSON.stringify(Store.data); const t = await Store._payload(); E2E.load(1); await Store._loadText(t, 'a.json', null); const b2 = JSON.stringify(Store.data);
+  const keep = Store.crypt; E2E.load(170); const a = JSON.stringify(Store.data); const t = await Store._payload(); E2E.load(1); await Store._loadText(t, 'a.json', null); const b2 = JSON.stringify(Store.data);
   const plain = a === b2;
   Store.crypt = await Crypt.setup('テスト用-pass'); const enc = await Store._payload(); const hasName = enc.includes('生徒') || enc.includes('ダミー'); const o = await Crypt.open(JSON.parse(enc), 'テスト用-pass'); let wrong; try { await Crypt.open(JSON.parse(enc), 'x'); wrong = '開いた'; } catch (e) { wrong = '開けない'; }
-  const same = JSON.stringify(normalizeData(o.data)) === JSON.stringify(Store.data); Store.crypt = null; Auth.encFlag(false);
+  const same = JSON.stringify(normalizeData(o.data)) === JSON.stringify(Store.data); Store.crypt = keep;
   return { plain, 暗号化の中に平文: hasName, 復号して一致: same, 違うパスワード: wrong, KB: Math.round(a.length / 1024) };
 `);
 

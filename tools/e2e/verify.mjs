@@ -69,12 +69,12 @@ await run('ダイアログ：入力中に戻る→確認が出る', `
 await b.ev('Store.dirty = false; clearTimeout(Store._timer); localStorage.clear(); 1');
 // 閲覧専用
 const { pathToFileURL } = await import('node:url'); const path = await import('node:path');
-const tmp = fs.mkdtempSync(path.join(process.env.TEMP, 'e2e-view2-')); fs.cpSync(site, path.join(tmp, 'site'), { recursive: true });
-await b.goto(b.url); await b.ev(`localStorage.setItem(Auth.KEY, Auth.PASS_HASH); 1`); await b.send('Page.reload'); await sleep(900); await b.ev(fs.readFileSync(new URL('./page.js', import.meta.url), 'utf8') + '\n1');
-const payload = await b.ev('E2E.load(12); Store._payload()');
+const tmp = fs.mkdtempSync(path.join((await import('node:os')).tmpdir(), 'e2e-view2-')); fs.cpSync(site, path.join(tmp, 'site'), { recursive: true });
+// 公開データは、テスト用のパスワード（閲覧のパスワードとして使う）で暗号化する
+const payload = await b.ev(`E2E.load(12); (async () => JSON.stringify(await Crypt.encrypt(Store.data, await Crypt.setup(${JSON.stringify(b.PASS)}))))()`);
 fs.writeFileSync(path.join(tmp, 'site', 'shared-data.js'), 'window.SHARED_DATA=' + JSON.stringify({ savedAt: new Date().toISOString(), payload: JSON.parse(payload) }) + ';');
-await b.ev('Store.dirty = false; clearTimeout(Store._timer); localStorage.clear(); localStorage.setItem(Auth.KEY, Auth.PASS_HASH); 1');
-await b.goto(pathToFileURL(path.join(tmp, 'site', '閲覧.html')).href); await sleep(2000); await b.ev(fs.readFileSync(new URL('./page.js', import.meta.url), 'utf8') + '\n1');
+await b.ev('Store.dirty = false; clearTimeout(Store._timer); localStorage.clear(); 1');
+await b.goto(pathToFileURL(path.join(tmp, 'site', '閲覧.html')).href); await sleep(1500); await b.login(); await sleep(800); await b.ev(fs.readFileSync(new URL('./page.js', import.meta.url), 'utf8') + '\n1');
 await run('閲覧専用の設定画面', `
   await E2E.open('settings'); const vis = ['#dataNew', '#clearCache', '#yearNext'].map(s => $(s) && getComputedStyle($(s)).display); Store.newFile(2026); await E2E.wait(80); await Settings.nextYear();
   return { students: Store.data.students.length, buttons: vis, modals: $('#modalRoot').children.length, errors: E2E.errors };
