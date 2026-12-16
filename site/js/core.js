@@ -490,6 +490,16 @@ const Store = {
   on(fn) { this.listeners.push(fn); },
   emit() { this.listeners.forEach(fn => fn()); },
 
+  /** 変更を通知（呼び出し側でデータを書き換えた後に呼ぶ） */
+  changed() {
+    if (this.readOnly) { Share.reject(); return; }
+    this.data.updatedAt = new Date().toISOString();
+    this.dirty = true;
+    clearTimeout(this._timer);
+    this._timer = setTimeout(() => this._writeAutosave(), 400);
+    this.emit();
+  },
+
   _readAutosave() {
     try { const s = localStorage.getItem(APP.storageKey); return s ? JSON.parse(s) : null; }
     catch (e) { return null; }
