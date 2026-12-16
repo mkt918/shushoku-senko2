@@ -67,7 +67,8 @@ export async function launch({ site, width = 1366, height = 800 } = {}) {
     await goto(u);
     if (clear) await ev(`localStorage.clear(); sessionStorage.clear(); 1`);
     await ev(`(async () => { const c = await Crypt.setup(${JSON.stringify(PASS)}); const enc = await Crypt.encrypt(blankData(2026), c);
-      localStorage.setItem(APP.storageKey, JSON.stringify({ savedAt: new Date().toISOString(), fileName: '', dirty: false, enc })); return 1; })()`);
+      localStorage.setItem(APP.storageKey, JSON.stringify({ savedAt: new Date().toISOString(), fileName: '', dirty: false, enc }));
+      localStorage.setItem(APP.key('updateCheckedAt'), todayISO()); return 1; })()`);   // その日の新しい版の確認は済んだことにする（テスト中に GitHub へ通信しない）
     await goto(u.split('#')[0] + '#/dashboard');
     await login(role);
     await ev(fs.readFileSync(path.join(HERE, 'page.js'), 'utf8') + '\n1');

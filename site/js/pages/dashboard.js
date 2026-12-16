@@ -82,6 +82,8 @@ Pages.register({
         上の帯の［保存先を決める］で、SharePoint の同期フォルダの中に保存してください。以後は自動で保存されます。
       </div>` : ''}
 
+      ${Updater.available && Auth.role === 'admin' ? `<div class="notice notice-info" id="dashUpdate"><b>新しい版 v${esc(Updater.available.version)} があります。</b> 区切りのよいところで更新してください（データは書き換えません）。 <button class="btn btn-sm btn-primary" id="dashUpdateGo">更新する</button></div>` : ''}
+
       ${localStorage.getItem(APP.key('pinTip')) ? '' : `<div class="notice notice-info" id="pinTip">
         <b>タスクバーから開けるようにしておくと便利です。</b> デスクトップの「就職選考統合管理2」のアイコンを右クリックし、［タスクバーにピン留めする］を選んでください（スタートメニューにも入っています）。
         <button class="btn btn-sm" id="pinTipClose">わかった</button>
@@ -122,6 +124,8 @@ Pages.register({
         </ul>
       </section>`;
 
+    const upd = $('#dashUpdateGo', view);
+    if (upd) upd.addEventListener('click', () => Updater.ui('apply'));
     const pin = $('#pinTipClose', view);
     if (pin) pin.addEventListener('click', () => { localStorage.setItem(APP.key('pinTip'), '1'); $('#pinTip', view).hidden = true; });
     $$('[data-task]', view).forEach(cb => cb.addEventListener('change', () => {

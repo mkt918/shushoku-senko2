@@ -51,7 +51,8 @@ function main(role) {
 
   UI.renderRole();
   if (role === 'viewer') Share.boot(); else UI.route();   // 閲覧専用は、共有データを読み込んでから画面を出す
-  if (role === 'admin') guard(() => AutoSave.onLogin());   // 保存先を戻し、ファイルのほうが新しければ読み直す
+  if (role === 'admin') guard(() => AutoSave.onLogin());
+  if (role === 'admin') guard(() => Updater.onLogin());   // 途中で止まった更新の知らせと、1日1回の新しい版の確認   // 保存先を戻し、ファイルのほうが新しければ読み直す
   if (role === 'admin' && Store.restored) UI.toast('前回の作業内容を復元しました' + (Store.dirty ? '（ファイルには未保存です）' : ''), Store.dirty ? 'warn' : 'ok');
 }
 

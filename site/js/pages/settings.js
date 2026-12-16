@@ -176,6 +176,14 @@ const Settings = {
       </section>
 
       <section class="card">
+        <h2>更新（新しい版）</h2>
+        <p id="updVersion">今の版：<b>v${esc(APP.version)}</b>　${Updater.available ? `<b class="upd-msg">新しい版 v${esc(Updater.available.version)} があります</b>` : ''}</p>
+        <p>最後に確かめた日：${esc(localStorage.getItem(APP.key('updateCheckedAt')) || 'まだ')}　／　プログラムのフォルダ：<b id="updDir">確認中…</b></p>
+        <p class="help">管理者でログインすると、1日に1回、GitHub に新しい版があるかを確かめます（送るのは確かめる問い合わせだけで、データは送りません）。新しい版は［更新する］を押したときに、プログラムのフォルダ（「起動.bat」と「site」が入っているフォルダ）に入れ替えます。入れ替える前のファイルは「前の版」フォルダに残ります。閲覧の先生のパソコンには、SharePoint の同期で届きます。</p>
+        <div class="btn-row"><button class="btn" id="updCheck">今すぐ確かめる</button><button class="btn" id="updChoose">プログラムのフォルダを選ぶ</button><button class="btn btn-danger-ghost" id="updRollbackS">前の版に戻す</button></div>
+      </section>
+
+      <section class="card">
         <h2>データ管理</h2>
         <div class="btn-row">
           <button class="btn" id="dataNew">新しい空のデータを作る</button>
@@ -276,6 +284,21 @@ const Settings = {
         await Share.forget(); showSh();
       });
     }
+    // 更新
+    if ($('#updDir', view)) Share._get(Updater.DIR_KEY).then(h => { const el = $('#updDir', view); if (el) el.textContent = h ? h.name : '未設定（初めて更新するときに選びます）'; });
+    $('#updCheck', view).addEventListener('click', async () => {
+      const a = await Updater.autoCheck(true);
+      UI.toast(a ? `新しい版 v${a.version} があります。上の帯の［更新する］で入れ替えます` : '新しい版はありません（または、GitHub につながりませんでした）', a ? 'ok' : 'info');
+      UI.refresh();
+    });
+    $('#updChoose', view).addEventListener('click', async () => {
+      try { await Updater.forget(); const h = await Updater.folder(true); UI.toast(`プログラムのフォルダを「${h.name}」にしました`); UI.refresh(); }
+      catch (e) { if (e.name !== 'AbortError') UI.toast(e.message || 'フォルダを選べませんでした', 'warn'); }
+    });
+    $('#updRollbackS', view).addEventListener('click', async () => {
+      if (!await UI.confirm('「前の版」フォルダに残っている、ひとつ前の版のプログラムに戻します。', { ok: '前の版に戻す', danger: true })) return;
+      await Updater.ui('rollback');
+    });
     // アカウント
     $('#accAdmin', view).addEventListener('click', async () => { if (await this.setAdminPass()) UI.refresh(); });
     $('#accViewer', view).addEventListener('click', async () => { if (await this.setViewerPass()) UI.refresh(); });

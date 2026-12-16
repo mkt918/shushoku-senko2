@@ -959,3 +959,6 @@ details.card-fold > .card { margin: 0 16px 14px; padding: 12px 0 0; }
 .auth-more { margin-top: 14px; }
 .auth-more .btn-row { display: flex; flex-direction: column; gap: 8px; }
 .save-act .btn { margin-left: 4px; }
+.top-update { display: flex; align-items: center; gap: 6px; }
+.upd-msg { font-size: 12px; font-weight: 700; color: var(--accent); }
+.upd-msg.upd-warn { color: var(--warn); }

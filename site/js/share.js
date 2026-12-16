@@ -146,7 +146,7 @@ const Share = {
     this._bar();
     try {
       const f = this.first; this.first = null;
-      if (f) this._show(f.sh, f.data, true);
+      if (f) { this._show(f.sh, f.data, true); this.versionGate(f.sh); }
       else { const sh = await this._load(); if (sh) await this._apply(sh, true); else this._empty(); }
     } catch (e) { console.error(e); UI.toast(e.message || '共有データを読み込めませんでした', 'error'); this._empty(); }
     this._timer = setInterval(() => this.check(), this.POLL);
@@ -169,6 +169,18 @@ const Share = {
     return true;
   },
 
+  reload: () => location.reload(),
+  /** 公開データの版が、このプログラムより新しい（同期でプログラムが届く途中）。開き直すのは同じ版について1回だけ。
+      開き直したなら・待っているなら true */
+  versionGate(sh) {
+    if (!sh || !sh.version || !Updater.newer(sh.version, APP.version)) return false;
+    const key = APP.key('reloadedFor');
+    if (sessionStorage.getItem(key) !== sh.version) { sessionStorage.setItem(key, sh.version); this.reload(); return true; }
+    const st = $('#saveState');
+    if (st) { st.textContent = `新しい版を受け取っています（v${sh.version}。同期が終わると切り替わります）`; st.className = 'save-state is-dirty'; }
+    return true;
+  },
+
   /** 新しくなっていれば読み込み直す */
   async check() {
     if (this._busy || document.hidden) return;
@@ -176,6 +188,7 @@ const Share = {
     this._busy = true;
     try {
       const sh = await this._load();
+      if (sh && this.versionGate(sh)) return;
       if (sh && sh.savedAt !== this.savedAt) {
         const first = !this.savedAt;
         if (await this._apply(sh, first) && !first) UI.toast('最新のデータに更新しました');

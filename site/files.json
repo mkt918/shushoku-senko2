@@ -3,8 +3,8 @@
  "files": [
   {
    "path": "site/css/app.css",
-   "sha256": "bbfd5907f1ecdd6b042d87f5d7c9765535bfb73c01729f93a251af846c2a4aff",
-   "size": 61801
+   "sha256": "58b471d5f1c6cb0eb077ac30e9ee9861e4fa7ef2b78672616027ce3f97e3749a",
+   "size": 61975
   },
   {
    "path": "site/icon.ico",
@@ -13,13 +13,13 @@
   },
   {
    "path": "site/index.html",
-   "sha256": "593e37b90cddb57ae5ad06de2bdffb3895a932c2de97896283a55207bfc8d5b6",
-   "size": 2901
+   "sha256": "7d43ab9ac63473a1e33658b46e158a30c6a8e646619c4305727bee2a6cfe5a93",
+   "size": 2990
   },
   {
    "path": "site/js/app.js",
-   "sha256": "1e099fbd9db19115d8f28691334675355b5ecacd1405816b00230b561d51dd95",
-   "size": 3608
+   "sha256": "c7e512ba6bb065ca16ffaa99f1d0c53b1da233bcc508d48e24f30cf1c4981c78",
+   "size": 3747
   },
   {
    "path": "site/js/auth.js",
@@ -68,8 +68,8 @@
   },
   {
    "path": "site/js/pages/dashboard.js",
-   "sha256": "627ecba4f2fd80ab8aaca85ccf4074ec5ff46a15e5e06cc64ad953085eaf9025",
-   "size": 9898
+   "sha256": "5327acac9571b4bfe8a8adb05fd9a6d1965c80280d785ca352d6d7a878ffe016",
+   "size": 10377
   },
   {
    "path": "site/js/pages/docset.js",
@@ -118,8 +118,8 @@
   },
   {
    "path": "site/js/pages/settings.js",
-   "sha256": "8d32d1d82b8d63c58e352032f6abb9432aca0c442b3bfb26964726343b7de793",
-   "size": 26163
+   "sha256": "bd97b0a3e8ee6c6ea83c8f7c77ce5818ae5606fd81a6fe51ea4596cc4c72f6a7",
+   "size": 28695
   },
   {
    "path": "site/js/pages/students.js",
@@ -148,8 +148,8 @@
   },
   {
    "path": "site/js/share.js",
-   "sha256": "102a1a89124a1e0295e2ed4c335367db2b542f196a6788621bcc8b29696fefee",
-   "size": 10106
+   "sha256": "d4ed9ac89e9561358f92c2d81eebf9d7d7253e59ca8348ddf2919539c8072941",
+   "size": 10949
   },
   {
    "path": "site/js/slides-css.js",
@@ -170,6 +170,11 @@
    "path": "site/js/ui.js",
    "sha256": "4c75086e1ddf777a360242d119ffb56feefd4bf92ddcad8771d7a0af7362732c",
    "size": 19400
+  },
+  {
+   "path": "site/js/update.js",
+   "sha256": "abc7bb6f65b99d603041d3fb2f606a17a510844755e3c94622e86498707f0cf6",
+   "size": 12573
   },
   {
    "path": "site/js/watch.js",
