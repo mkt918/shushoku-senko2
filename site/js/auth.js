@@ -106,28 +106,48 @@ const Auth = {
   gate(start) {
     const el = document.createElement('div');
     el.id = 'authGate';
-    const lead = this.viewParam ? '閲覧のパスワードを入れてください。' : 'パスワードを入れてください（管理者・閲覧のどちらも、ここから入ります）。';
+    const hasB1 = !!Store._readAutosave();
+    const fresh = !hasB1 && !this.viewParam && !Share.preloaded;     // このパソコンで初めて：まだ何のデータもない
+    const lead = this.viewParam || (!hasB1 && Share.preloaded) ? '閲覧のパスワード（管理者から聞いたもの）を入れてください。' : 'パスワードを入れてください（管理者・閲覧のどちらも、ここから入ります）。';
     el.innerHTML = `
       <form class="auth-box" autocomplete="off">
         <div class="auth-mark">就</div>
         <h1>Polare</h1>
         <p class="auth-sub">就職選考 統合管理</p>
-        <p class="auth-lead">${lead}</p>
-        <input type="password" id="loginPw" aria-label="パスワード" autocomplete="off" autofocus>
-        <button type="submit" class="btn btn-primary" id="loginGo">開く</button>
-        <p class="auth-err" id="loginErr" role="alert"></p>
-        <div class="auth-more" id="loginMore" hidden>
-          <p class="auth-note">このパソコンで初めて管理者として使うときや、一時保存を消したときは、保存したデータファイルを開いてください。</p>
-          <div class="btn-row"><button type="button" class="btn" id="loginOpenFile">管理者として、データファイルを開く</button>
-          <button type="button" class="btn" id="loginNew">はじめて使う（新しく始める）</button></div>
+        <div id="loginWelcome" hidden>
+          <p class="auth-lead">このパソコンで初めて開きました。下のどちらかを選んでください。</p>
+          <p class="auth-first"><b>初期のパスワードはありません。</b>管理者は最初に、自分でパスワードを決めます。そのパスワードがデータを守る鍵になります。</p>
         </div>
+        <div id="loginPwBox">
+          <p class="auth-lead">${lead}</p>
+          <input type="password" id="loginPw" aria-label="パスワード" autocomplete="off" autofocus>
+          <button type="submit" class="btn btn-primary" id="loginGo">開く</button>
+          <p class="auth-err" id="loginErr" role="alert"></p>
+        </div>
+        <div class="auth-more" id="loginMore" hidden>
+          <p class="auth-note" id="loginMoreNote">このパソコンで初めて管理者として使うときや、一時保存を消したときは、保存したデータファイルを開いてください。</p>
+          <div class="auth-choices">
+            <button type="button" class="btn auth-choice" id="loginNew"><b>はじめて使う</b><span>データがまだないとき。管理者のパスワードを決めて、新しく始めます</span></button>
+            <button type="button" class="btn auth-choice" id="loginOpenFile"><b>これまでのデータファイルを開く</b><span>保存してある .json（元の版のものも）を選びます。管理者として入ります</span></button>
+          </div>
+        </div>
+        <button type="button" class="auth-link" id="loginAsViewer" hidden>閲覧のパスワードを聞いている先生は、こちらからパスワードを入れてください</button>
         <p class="auth-note">データは暗号化されています。パスワードを忘れると開けません。</p>
       </form>`;
     document.body.appendChild(el);
     const pw = el.querySelector('#loginPw'), err = el.querySelector('#loginErr'), go = el.querySelector('#loginGo');
     const done = role => { el.remove(); start(role); };
     const showMore = () => { el.querySelector('#loginMore').hidden = false; };
-    if (!Store._readAutosave() && !this.viewParam) showMore();   // このブラウザに一時保存がない：ファイルから入る道を最初から見せる
+    if (!hasB1 && !this.viewParam) showMore();   // このブラウザに一時保存がない：ファイルから入る道を最初から見せる
+    if (fresh) {   // 初めて：パスワードの欄は隠し、2つの入口を大きく見せる（閲覧の先生はリンクから欄を出す）
+      el.querySelector('#loginWelcome').hidden = false;
+      el.querySelector('#loginPwBox').hidden = true;
+      el.querySelector('#loginMoreNote').hidden = true;
+      el.querySelector('#loginNew').classList.add('btn-primary');
+      const asViewer = el.querySelector('#loginAsViewer');
+      asViewer.hidden = false;
+      asViewer.addEventListener('click', () => { el.querySelector('#loginPwBox').hidden = false; asViewer.hidden = true; pw.focus(); });
+    }
     let fails = 0;
     el.querySelector('form').addEventListener('submit', async e => {
       e.preventDefault();
@@ -147,6 +167,6 @@ const Auth = {
     const guard = fn => async () => { try { if (await fn()) done('admin'); } catch (e) { console.error(e); err.textContent = e.message || 'うまくいきませんでした。'; } };
     el.querySelector('#loginOpenFile').addEventListener('click', guard(() => this.openFileAsAdmin()));
     el.querySelector('#loginNew').addEventListener('click', guard(() => this.startNew()));
-    setTimeout(() => pw.focus(), 0);
+    setTimeout(() => { if (!fresh) pw.focus(); }, 0);
   },
 };

@@ -1,16 +1,16 @@
 'use strict';
 /* ============================================================
    起動アニメーション（#splash。index.html に置いてあるので、スクリプトを読む前から出る）
-   - 最低 MIN_MS は見せ、そのあいだに下準備を並べて進める：
+   - 最低 MIN_MS（＋消える FADE_MS で約2秒）は見せ、そのあいだに下準備を並べて進める：
        db       … IndexedDB（保存先・フォルダの覚え）を開いておく
        autosave … このブラウザの一時保存を読んでおく（ログインで使う）
        shared   … 公開データ（shared-data.js）を読み込んでおく（閲覧のログインで使う。一時保存がある PC では読まない）
-   - 終わったら FADE_MS で消して、ログイン画面へ（app.js）。
+   - 済んだらすぐログイン画面を裏に作り（app.js）、アニメーションは FADE_MS で消す。ログインまでメニューの画面は隠す（body.locked）。
    - 動きを減らす設定（prefers-reduced-motion）のときは、待たずに下準備だけ。
    ============================================================ */
 
 const Boot = {
-  MIN_MS: 900,
+  MIN_MS: 1650,          // 消えるまで合わせて約2秒（2026-12-16 に KJ が決めた）
   FADE_MS: 350,
   done: {},              // 終わった下準備（テストと「保存のテスト」の手がかり）
   ms: 0,                 // アニメーションを出していた時間
@@ -33,10 +33,11 @@ const Boot = {
     ]);
     if (!el) return tasks;
     const wait = this.reduced() ? 0 : this.MIN_MS;
-    return Promise.all([tasks, new Promise(r => setTimeout(r, wait))]).then(() => new Promise(resolve => {
-      this.ms = performance.now() - t0;
+    // 下準備と最低の時間が済んだら、すぐ先へ進む（ログイン画面はアニメーションの裏に作られる）。
+    // アニメーションはそのあと消していくので、消えたところにログイン画面が現れる（裏の画面が一瞬見えない）
+    return Promise.all([tasks, new Promise(r => setTimeout(r, wait))]).then(() => {
       el.classList.add('splash-out');
-      setTimeout(() => { el.hidden = true; el.parentNode && el.parentNode.removeChild(el); resolve(); }, this.reduced() ? 0 : this.FADE_MS);
-    }));
+      setTimeout(() => { this.ms = performance.now() - t0; el.hidden = true; el.parentNode && el.parentNode.removeChild(el); }, this.reduced() ? 0 : this.FADE_MS);
+    });
   },
 };
