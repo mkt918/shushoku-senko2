@@ -75,7 +75,7 @@ const Updater = {
     if (!h && ask) {
       h = await window.showDirectoryPicker({ id: 'shushoku-program', mode: 'readwrite' });
       for (const p of ['起動.bat', 'site/index.html', this.LIST]) {
-        if (await this._read(h, p) == null) throw new Error('「起動.bat」と「site」フォルダが入っているフォルダ（就職選考統合管理2）を選んでください。');
+        if (await this._read(h, p) == null) throw new Error('「起動.bat」と「site」フォルダが入っているフォルダ（Polare 就職選考）を選んでください。');
       }
       await Share._put(this.DIR_KEY, h);
     }

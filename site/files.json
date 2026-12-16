@@ -178,8 +178,8 @@
   },
   {
    "path": "site/js/update.js",
-   "sha256": "abc7bb6f65b99d603041d3fb2f606a17a510844755e3c94622e86498707f0cf6",
-   "size": 12573
+   "sha256": "5a26ca32d89ed87cca124f7b36c32c5e292d108ca58ab9e33993243e6146d36c",
+   "size": 12567
   },
   {
    "path": "site/js/watch.js",
