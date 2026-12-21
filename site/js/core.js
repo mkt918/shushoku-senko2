@@ -4,7 +4,7 @@
    ============================================================ */
 
 const APP = {
-  version: '0.9.1',
+  version: '0.9.2',
   schema: 1,
   prefix: 'shushoku-senko2',           // ブラウザ内の保存の名前の頭（元のツール shushoku-senko と混ざらないように）
   get storageKey() { return this.key('autosave'); },
@@ -185,17 +185,10 @@ function defaultDocLayout() {
   };
 }
 
-const HISTORY_SEED = {
-  // 求人票数の推移（進路指導まとめの表より）
-  jobs: { 2015: 943, 2016: 937, 2017: 1047, 2018: 1221, 2019: 1352, 2020: 1032, 2021: 1041, 2022: 1117, 2023: 1189, 2024: 1562, 2025: 1570 },
-  // 卒業者全体（進路指導まとめの表1・昨年度資料）。年度＝卒業する年度
-  summary: {
-    2025: { jobSchool: 67, jobOther: 1, jobPublic: 0, univ: 32, junior: 7, senshu: 47, college: 2, eduOther: 0, other: 6 },
-    2024: { jobSchool: 74, jobOther: 4, jobPublic: 2, univ: 34, junior: 3, senshu: 67, college: 0, eduOther: 0, other: 8 },
-  },
-};
+// 過去の実績（求人票数の推移・卒業者全体・就職先・進学先）は、学校ごとの数字なので、プログラムには入れない（2026-12-21 に KJ が決めた）。
+// 年度末の資料の［過去の実績］タブで、自分のデータに取り込む・入力する。
 function blankHistory() {
-  return { jobs: clone(HISTORY_SEED.jobs), summary: clone(HISTORY_SEED.summary), work: [], senshu: [], univ: [], master: null, imported: {} };
+  return { jobs: {}, summary: {}, work: [], senshu: [], univ: [], master: null, imported: {} };
 }
 
 
