@@ -1,5 +1,5 @@
 {
- "version": "0.9.1",
+ "version": "0.9.2",
  "files": [
   {
    "path": "site/css/app.css",
@@ -43,8 +43,8 @@
   },
   {
    "path": "site/js/core.js",
-   "sha256": "ba9f99405efdf0eb269cf0a8eb0f38b27c2175d28b57344e13e46a5f71b506de",
-   "size": 62508
+   "sha256": "a7101c19e0e29dd26a79ca8cfc1999052015bb83dc560c5d808bbc94816d2233",
+   "size": 62166
   },
   {
    "path": "site/js/docs.js",
@@ -213,8 +213,8 @@
   },
   {
    "path": "site/viewer-bundle.js",
-   "sha256": "7740d5cb804a89267d04492d1606f7bf846a28f9bbfb8303a405b80816886695",
-   "size": 2289196
+   "sha256": "e4b4bd4c25be5c56de3874110161d3170e5c690a7929e74dbe6743e631468554",
+   "size": 2288847
   },
   {
    "path": "site/閲覧.html",
@@ -227,7 +227,7 @@
    "eol": "crlf",
    "bom": true,
    "fill": "version",
-   "sha256": "10593023ec14803c9df850b391fa71b1d1c729a2bbadc0bbc4a9bd1a75a63911",
+   "sha256": "0b51f10af7c31296b3f81f43f5bfd055bf9f65aefa97df80e93294dede50a610",
    "size": 8586
   },
   {

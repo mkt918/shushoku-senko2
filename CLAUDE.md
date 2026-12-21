@@ -177,6 +177,7 @@
   - `work`＝就職先 `{ name, ind(業種の記号 A〜T), counts:{年度(西暦):人数}, ord }`、`senshu`＝専修各種 `{ sec:'shitei'|'open', field, fieldNo, name, counts, marks, ord }`、`univ`＝四大短大 `{ level:'univ'|'junior', sec, school, faculty, dept, counts, marks, ord }`
   - `jobs`＝求人票数の推移 `{年度:件数}`（今年度は求人票の件数から自動）、`summary`＝卒業者全体 `{年度:{jobSchool…other}}`、`master`＝指定校マスタ `{ year, univ[], junior[], senshu[] }`
   - 年度は**西暦の年度**（令和7年度＝2025）。表示は `Yr.label`（R7／H30）。`ord` は元の表の並び（読み順）。新しい行は同じグループ内の近い位置に入れる（`History.place`）。
+- **過去の実績の数字は、プログラムに入れない**（2026-12-21 に KJ が決めた。`HISTORY_SEED` は廃止。新しいデータの `history` は空。実績は［過去の実績］タブで取り込む・入力し、保存ファイルにだけ残る）。
 - 進路決定：`student.dest = { type:'就職'|'進学'|'その他', status:'決定'|'活動中', jobKind, company, ind, occ, jobTitle, level, school, faculty, dept, exam, field, note }`。`Outcomes.of(s)` が、入力済みの内容＋内定した求人からの自動（会社名は `shortCompany`）を返す。
 - 取り込み：`History.parseWork／parseSenshu／parseUnivi／parseMaster`（SheetJS の ws）。**検証済み**：2025年度（R7）の4つのExcelを読み、進路指導まとめの数字と一致（就職67／専修50＝専門48＋大学校2／大学31＝指定校18＋公募ほか13／短大7）。人数が20以上のセルは年度の入力ミスとして0にして警告（R7四大短大に「30」が3か所）。
 - 表の組み立て：`History.workTable／senshuTable／univTable`（`merged()`＝実績＋今年度）。今年度の列は、`Outcomes.hasData()`（決定した人がいる）ときだけ進路決定から上書きする。HTML と Excel は `js/yearend-docs.js`（`YE`）。
