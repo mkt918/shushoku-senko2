@@ -145,7 +145,7 @@ const YE = {
       <h3 class="mt-h">２　学科別進路状況</h3>${t3}
       ${act ? '' : `<h3 class="mt-h">３　就職者の職種内訳</h3>${t4}`}
       <h3 class="mt-h">${act ? '３' : '４'}　求人票数の推移</h3>${act ? '<p class="mt-small">（データは12月末日現在のものです。）</p>' : ''}${t5}
-      ${act ? `<h3 class="mt-h">今年度の特徴</h3><div class="mt-notes">${notes ? esc(notes).replace(/\n/g, '<br>') : '<span class="sub">［年度末の資料］の「今年度の特徴」に入力すると、ここに出ます。</span>'}</div>` : `
+      ${act ? `<h3 class="mt-h">備考</h3><div class="mt-notes">${notes ? esc(notes).replace(/\n/g, '<br>') : '<span class="sub">［年度末の資料］の「備考」に入力すると、ここに出ます。</span>'}</div>` : `
       <h3 class="mt-h">５　進学者の受験方法内訳</h3>${t6}
       <h3 class="mt-h">６　学校斡旋就職者の就職先〔産業分類別　順不同〕</h3>${workList || '<p class="sub">就職先がまだありません。</p>'}
       <h3 class="mt-h">７　進学先〔校種別　順不同〕</h3>${eduList || '<p class="sub">進学先がまだありません。</p>'}
