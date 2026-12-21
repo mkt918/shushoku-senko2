@@ -1,5 +1,5 @@
 {
- "version": "0.8.1",
+ "version": "0.8.2",
  "files": [
   {
    "path": "site/css/app.css",
@@ -18,8 +18,8 @@
   },
   {
    "path": "site/js/app.js",
-   "sha256": "6ae8a3113630c995556383995b46ea43458854b8119a9fc87be03ce6c4646227",
-   "size": 3978
+   "sha256": "b7df14c333caa84264ff4cd8fd7f972f6160a7d3065bb490e6c885f2c570536e",
+   "size": 5210
   },
   {
    "path": "site/js/auth.js",
@@ -43,7 +43,7 @@
   },
   {
    "path": "site/js/core.js",
-   "sha256": "584db04408e04d215851eab133024456a1d3d958818aeeb2cb7faf743aa94ac2",
+   "sha256": "aa5f842c2f83f9d9096a0304aee27ca4ebad531aca745d7c371afc9eda745856",
    "size": 62508
   },
   {
@@ -123,8 +123,8 @@
   },
   {
    "path": "site/js/pages/settings.js",
-   "sha256": "67c14f65fb646f582de0a6d07c50d74ba84f6e52d4359ec3492c56ca6c18851e",
-   "size": 28649
+   "sha256": "eabaf56bc17766a6d982521cccd3fd31bc7715e239cf99ab4707443404231032",
+   "size": 29011
   },
   {
    "path": "site/js/pages/students.js",
@@ -213,8 +213,8 @@
   },
   {
    "path": "site/viewer-bundle.js",
-   "sha256": "e076548342af328e9d6d4bb8d6ea78f6d9b3cf7e6c14900be84e6ebaf82d88be",
-   "size": 2281368
+   "sha256": "67d885622f5c23d15f75732ecfeb2568f5bd1fe26fb452cf1e0943c6717838cd",
+   "size": 2282989
   },
   {
    "path": "site/閲覧.html",
@@ -227,7 +227,7 @@
    "eol": "crlf",
    "bom": true,
    "fill": "version",
-   "sha256": "ac4e11661211b4813d8832a9aee143535dd72adf5c4f5b66c11e017bc097a87f",
+   "sha256": "def24f1be24be23e0d8813a1d2e21dfc0bac80e3346dc0f9c87b6d9cc99e594f",
    "size": 8586
   },
   {
