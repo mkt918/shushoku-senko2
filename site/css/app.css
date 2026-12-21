@@ -993,3 +993,4 @@ details.card-fold > .card { margin: 0 16px 14px; padding: 12px 0 0; }
 .auth-link { margin-top: 12px; background: none; border: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font-size: 12px; }
 /* ログインするまで、メニューの画面は見せない（起動のときに一瞬見えないように） */
 body.locked .app { visibility: hidden; }
+.mt-tbl td.mt-group { vertical-align: middle; text-align: center; }

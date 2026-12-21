@@ -93,7 +93,12 @@ const YE = {
     const dv = (d, g, ks) => ks.reduce((t, k) => t + (((sm.byDept[d] || {})[g] || {})[k] || 0), 0);
     const av = (d, g, ks) => 0;
     const t3 = `<table class="mt-tbl"><thead><tr><th colspan="2">種 別</th>${depts.map(d => `<th colspan="2">${esc(d)}</th>`).join('')}<th rowspan="2">合計</th></tr><tr><th colspan="2"></th>${depts.map(() => '<th>男</th><th>女</th>').join('')}</tr></thead><tbody>
-      ${rows3.map(([a, b, ks]) => { const tot = ks.reduce((t, k) => t + sm.all[k], 0); const ac = ks.reduce((t, k) => t + sm.active[k], 0); return `<tr><td class="l">${a}</td><td class="l">${b}</td>${depts.map(d => `<td>${fmt(dv(d, '男', ks), 0)}</td><td>${fmt(dv(d, '女', ks), 0)}</td>`).join('')}<td>${fmt(tot, ac)}</td></tr>`; }).join('')}
+      ${rows3.map(([a, b, ks], i) => {
+        const tot = ks.reduce((t, k) => t + sm.all[k], 0); const ac = ks.reduce((t, k) => t + sm.active[k], 0);
+        // 1列目（就職・進学）は、同じ区分の行をまとめて1つのセルにする。区分だけの行（その他）は2列分にする
+        const span = rows3.filter(r => r[0] === a).length;
+        const head = !b ? `<td class="l" colspan="2">${a}</td>` : (i && rows3[i - 1][0] === a ? '' : `<td class="l mt-group" rowspan="${span}">${a}</td>`) + `<td class="l">${b}</td>`;
+        return `<tr>${head}${depts.map(d => `<td>${fmt(dv(d, '男', ks), 0)}</td><td>${fmt(dv(d, '女', ks), 0)}</td>`).join('')}<td>${fmt(tot, ac)}</td></tr>`; }).join('')}
       <tr class="mt-sum"><td class="l" colspan="2">合 計</td>${depts.map(d => `<td>${fmt(OC_KEYS.reduce((t, k) => t + dv(d, '男', [k]), 0), 0)}</td><td>${fmt(OC_KEYS.reduce((t, k) => t + dv(d, '女', [k]), 0), 0)}</td>`).join('')}<td>${fmt(sm.total, sm.activeTotal)}</td></tr></tbody></table>`;
     // 表4 職種内訳
     const jobs = Outcomes.decided().filter(x => x.d.type === '就職');

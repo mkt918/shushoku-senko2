@@ -1,10 +1,10 @@
 {
- "version": "0.8.0",
+ "version": "0.8.1",
  "files": [
   {
    "path": "site/css/app.css",
-   "sha256": "a7b2e71fbcf84c50c04734a7468726386cfef67a7c725e6ca7a359837b728109",
-   "size": 65036
+   "sha256": "ebf0f09d9a5636e0f8625f821733d87d6ce77056ddc90df5b768383d5143dc50",
+   "size": 65104
   },
   {
    "path": "site/icon.ico",
@@ -43,7 +43,7 @@
   },
   {
    "path": "site/js/core.js",
-   "sha256": "03e0dad9bc3000d219f0ab48c8bcd77f6d3346cccbffc0bb8e5be0af58565d8a",
+   "sha256": "584db04408e04d215851eab133024456a1d3d958818aeeb2cb7faf743aa94ac2",
    "size": 62508
   },
   {
@@ -188,8 +188,8 @@
   },
   {
    "path": "site/js/yearend-docs.js",
-   "sha256": "da8ac43c153912a8d65176d67daabc63a61f0fa016a4e734de892271aa6cfb85",
-   "size": 19165
+   "sha256": "bb271c56365714c4c35f1bb30e8053a13adbff49d69cf4eb3f86dbdebb97ff09",
+   "size": 19544
   },
   {
    "path": "site/lib/LICENSE-pptxgenjs.txt",
@@ -213,8 +213,8 @@
   },
   {
    "path": "site/viewer-bundle.js",
-   "sha256": "6854f76667f8554b6dfe85ffd21177da981678d46a8ce00d268d321bb7236f9b",
-   "size": 2280909
+   "sha256": "e076548342af328e9d6d4bb8d6ea78f6d9b3cf7e6c14900be84e6ebaf82d88be",
+   "size": 2281368
   },
   {
    "path": "site/閲覧.html",
@@ -227,7 +227,7 @@
    "eol": "crlf",
    "bom": true,
    "fill": "version",
-   "sha256": "d4daefd7983136c9157802782166a361f4e1458081446350c29d67ca3e039bea",
+   "sha256": "ac4e11661211b4813d8832a9aee143535dd72adf5c4f5b66c11e017bc097a87f",
    "size": 8586
   },
   {
