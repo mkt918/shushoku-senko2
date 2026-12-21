@@ -177,6 +177,7 @@ const Settings = {
 
       <section class="card">
         <h2>更新（新しい版）</h2>
+        ${Updater.missing ? '<div class="notice notice-warn"><b>更新の部品（site/js/update.js）が見つかりません。</b>自動更新は使えません。最新の Polare.zip をダウンロードして、プログラムのフォルダを入れ直してください（データは消えません）。</div>' : ''}
         <p id="updVersion">今の版：<b>v${esc(APP.version)}</b>　${Updater.available ? `<b class="upd-msg">新しい版 v${esc(Updater.available.version)} があります</b>` : ''}</p>
         <p>最後に確かめた日：${esc(localStorage.getItem(APP.key('updateCheckedAt')) || 'まだ')}　／　プログラムのフォルダ：<b id="updDir">確認中…</b></p>
         <p class="help">管理者でログインすると、1日に1回、GitHub に新しい版があるかを確かめます（送るのは確かめる問い合わせだけで、データは送りません）。新しい版は［更新する］を押したときに、プログラムのフォルダ（「起動.bat」と「site」が入っているフォルダ）に入れ替えます。入れ替える前のファイルは「前の版」フォルダに残ります。閲覧の先生のパソコンには、SharePoint の同期で届きます。</p>
@@ -287,6 +288,7 @@ const Settings = {
     if ($('#updDir', view)) Share._get(Updater.DIR_KEY).then(h => { const el = $('#updDir', view); if (el) el.textContent = h ? h.name : '未設定（初めて更新するときに選びます）'; });
     $('#updCheck', view).addEventListener('click', async () => {
       const a = await Updater.autoCheck(true);
+      if (Updater.missing) return;
       UI.toast(a ? `新しい版 v${a.version} があります。上の帯の［更新する］で入れ替えます` : '新しい版はありません（または、GitHub につながりませんでした）', a ? 'ok' : 'info');
       UI.refresh();
     });

@@ -2,6 +2,27 @@
 /* ============================================================
    起動
    ============================================================ */
+// js/update.js が読み込めなかったとき（ファイルが欠けた・ウイルス対策ソフトに消された）も、ホームや設定を動かす。
+// 更新の操作は、入れ直しを頼む知らせだけにする
+if (typeof Updater === 'undefined') {
+  const MISSING = '更新の部品（site/js/update.js）が見つかりません。最新の Polare.zip をダウンロードして、プログラムを入れ直してください。';
+  window.Updater = {
+    missing: true, available: null, DIR_KEY: 'programDir',
+    newer(a, b) {
+      const n = v => String(v || '').replace(/^v/i, '').split('.').map(x => parseInt(x, 10) || 0);
+      const x = n(a), y = n(b);
+      for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); }
+      return false;
+    },
+    onLogin() { const el = $('#updateBox'); if (el) el.innerHTML = '<span class="upd-msg upd-warn">更新の部品が見つかりません（設定 → 更新）</span>'; },
+    render() {},
+    async autoCheck() { UI.toast(MISSING, 'warn'); return null; },
+    async ui() { UI.toast(MISSING, 'warn'); },
+    async forget() {},
+    async folder() { throw new Error(MISSING); },
+  };
+}
+
 function main(role) {
   document.body.classList.remove('locked');      // ログインしたので、メニューの画面を見せる
   if (!Store.data) Store.data = blankData();      // 閲覧は、共有データを読み込むまで空のデータで画面を作る
