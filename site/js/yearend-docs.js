@@ -152,6 +152,40 @@ const YE = {
       <h3 class="mt-h">８　学科別資料〔順不同〕</h3>${byDept}`}</div>`;
   },
 
+  /* ---------- 卒業生の状況（調査様式の「６ 卒業生の状況」） ---------- */
+  /** 今年度の人数（決定した生徒。withActive で活動中も入れる）と、前年度（履歴）。国公立・浪人等は進路決定に項目がないので、設定の手入力 */
+  gradData(withActive) {
+    const FY = Store.data.year, ye = Store.data.settings.yearend || {};
+    const n = Outcomes.summaryNumbers(withActive ? Outcomes.list() : Outcomes.decided());
+    const calc = (n, pubU, pubJ, ronin) => {
+      if (!n) return null;
+      const univ = n.univ, junior = n.junior, school = n.senshu + n.college;     // 専門学校等＝専修各種＋大学校等
+      const edu = univ + junior + school + n.eduOther, job = n.jobSchool + n.jobOther + n.jobPublic;
+      const total = edu + job + n.other;
+      return { total, edu, job, school, ronin: ronin || 0, home: Math.max(0, n.other - (ronin || 0)), pubU: pubU || 0, pubJ: pubJ || 0, priU: Math.max(0, univ - (pubU || 0)), priJ: Math.max(0, junior - (pubJ || 0)), uj: univ + junior };
+    };
+    return { cur: calc(n, num(ye.pubUniv), num(ye.pubJunior), num(ye.ronin)), prev: calc(Store.data.history.summary[FY - 1], null, null, 0), FY };
+  },
+  gradHtml(o = {}) {
+    const { cur, prev, FY } = this.gradData(o.withActive);
+    const pct = (a, t) => (t ? (Math.round(a / t * 1000) / 10).toFixed(1) : '');
+    const z = n => (n == null ? '' : zen(String(n)));
+    const pv = k => (prev ? z(prev[k]) : '');
+    const rate = (label, k) => `<td class="l">${label}</td><td class="l">${z(cur[k])}人・${zen(pct(cur[k], cur.total))}％（${pv(k)}人）</td>`;
+    const inner = (label, v, pk) => `<td class="l">${label}</td><td class="l">${z(v)}人（${pk && prev ? z(prev[pk]) : ''}人）</td>`;
+    return `<div class="mt-doc">
+      <h3 class="mt-h">６　卒業生の状況（${esc(zen(Yr.label(FY + 1)))}年３月卒）</h3>
+      <table class="mt-tbl"><thead><tr><th rowspan="2">(1)進路状況</th><th colspan="2">内　容</th><th colspan="2">〔進学者内訳〕</th></tr><tr><th colspan="2"></th><th colspan="2"></th></tr></thead><tbody>
+      <tr><td rowspan="6"></td><td class="l">卒業者</td><td class="l">${z(cur.total)}人 ――― （${pv('total')}人）</td>${inner('国公立', cur.pubU)}</tr>
+      <tr>${rate('進学者', 'edu')}${inner('国公立短', cur.pubJ)}</tr>
+      <tr>${rate('就職者', 'job')}${inner('私　　立', cur.priU)}</tr>
+      <tr>${rate('専門学校等', 'school')}${inner('私 立 短', cur.priJ)}</tr>
+      <tr>${rate('浪人等', 'ronin')}${inner('計', cur.uj, 'uj')}</tr>
+      <tr>${rate('家事従事', 'home')}<td colspan="2"></td></tr>
+      </tbody></table>
+      <p class="mt-small">注　各項目の（　）内は、前年同期の人数。専門学校等は、専修各種学校と大学校等。国公立・浪人等の人数は、手で入力した値です。</p></div>`;
+  },
+
   /* ---------- Excel 出力 ---------- */
   excel(kind) {
     const FY = Store.data.year, R = n => (n ? n : '');

@@ -5,11 +5,11 @@
    ============================================================ */
 
 const YearendPage = {
-  state: { tab: 'matome', simple: false, size: 'A4', master: 'univ', hk: 'work', hq: '' },
+  state: { tab: 'matome', simple: false, gradAct: false, size: 'A4', master: 'univ', hk: 'work', hq: '' },
 
   render(view) {
     const st = this.state, ye = Store.data.settings.yearend;
-    const tabs = [['matome', '進路指導まとめ'], ['work', '就職先一覧'], ['senshu', '専修各種'], ['univ', '四大・短大'], ['all', '全生徒の進路先'], ['master', '指定校一覧'], ['slides', '保護者説明会スライド'], ['history', '過去の実績']];
+    const tabs = [['matome', '進路指導まとめ'], ['grad', '卒業生の状況'], ['work', '就職先一覧'], ['senshu', '専修各種'], ['univ', '四大・短大'], ['all', '全生徒の進路先'], ['master', '指定校一覧'], ['slides', '保護者説明会スライド'], ['history', '過去の実績']];
     view.innerHTML = `
       <div class="page-head"><div><h1>年度末の資料</h1>
       <p class="lead">進路決定の内容と、過去の実績（R1〜）から、<b>進路先一覧・指定校一覧・進路指導まとめ</b>を作ります。今年度の列は自動で足されます。</p></div></div>
@@ -56,6 +56,22 @@ const YearendPage = {
     $('#yeAsOf', el).addEventListener('change', e => this.setting('asOf', e.target.value));
     $('#yeNotes', el)?.addEventListener('change', e => { Store.data.settings.yearend = Object.assign({}, Store.data.settings.yearend, { notes: e.target.value }); Store.changed(); UI.refresh(); });
     $('#yePrint', el).addEventListener('click', () => Print.open({ title: `${Yr.long(Store.data.year)}進路指導まとめ`, html: `<div class="p-page">${YE.matomeHtml({ simple: st.simple })}</div>`, orientation: 'portrait', margin: '16mm 18mm' }));
+  },
+
+  /* ---------- 卒業生の状況（調査様式の「６ 卒業生の状況」） ---------- */
+  draw_grad(el) {
+    const st = this.state, ye = Store.data.settings.yearend || {};
+    if (!Outcomes.list().length) { el.innerHTML = '<div class="empty"><p class="empty-title">生徒が登録されていません</p><p>［生徒・成績］で名簿を取り込み、［進路決定］を入力してください。</p></div>'; return; }
+    const html = () => YE.gradHtml({ withActive: st.gradAct });
+    const n = (id, l, v) => `<label class="inline">${l} <input type="number" id="${id}" value="${v || 0}" min="0" style="width:64px"> 人</label>`;
+    el.innerHTML = `<div class="toolbar"><label class="check"><input type="checkbox" id="grAct" ${st.gradAct ? 'checked' : ''}> 活動中の生徒も人数に入れる</label>
+      ${n('grPubU', '国公立大学', ye.pubUniv)}${n('grPubJ', '国公立短大', ye.pubJunior)}${n('grRonin', '浪人等', ye.ronin)}<span class="grow"></span>
+      <button class="btn btn-primary" id="yePrint">印刷</button></div>
+      <p class="help">進路決定に「国公立か私立か」「浪人」の項目がないので、この3つは手で入力します（大学・短大の残りは私立、その他の残りは家事従事に数えます）。</p>
+      <div class="card mt-screen">${html()}</div>`;
+    $('#grAct', el).addEventListener('change', e => { st.gradAct = e.target.checked; UI.refresh(); });
+    [['grPubU', 'pubUniv'], ['grPubJ', 'pubJunior'], ['grRonin', 'ronin']].forEach(([id, k]) => $('#' + id, el).addEventListener('change', e => this.setting(k, Math.max(0, num(e.target.value) || 0))));
+    $('#yePrint', el).addEventListener('click', () => Print.open({ title: `${Yr.long(Store.data.year)}卒業生の状況`, html: `<div class="p-page">${html()}</div>`, orientation: 'portrait', margin: '16mm 18mm' }));
   },
 
   /* ---------- 進路先一覧（3種） ---------- */
