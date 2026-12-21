@@ -188,8 +188,8 @@
   },
   {
    "path": "site/js/yearend-docs.js",
-   "sha256": "eb93295902f54cc66bdf62db7727aeb2659e21282eb85efa480e57ee14855952",
-   "size": 22444
+   "sha256": "8c0206ae299c509eb5743a2da16bbd6eb254251e907453605da63c90a6f104d8",
+   "size": 22501
   },
   {
    "path": "site/lib/LICENSE-pptxgenjs.txt",
@@ -213,8 +213,8 @@
   },
   {
    "path": "site/viewer-bundle.js",
-   "sha256": "e4b4bd4c25be5c56de3874110161d3170e5c690a7929e74dbe6743e631468554",
-   "size": 2288847
+   "sha256": "574010a0920792c42b875672e5f76fd7c89222ba7e20233748bfd2aee583f8e7",
+   "size": 2288904
   },
   {
    "path": "site/閲覧.html",

@@ -160,8 +160,8 @@ const YE = {
     const calc = (n, pubU, pubJ, ronin) => {
       if (!n) return null;
       const univ = n.univ, junior = n.junior, school = n.senshu + n.college;     // 専門学校等＝専修各種＋大学校等
-      const edu = univ + junior + school + n.eduOther, job = n.jobSchool + n.jobOther + n.jobPublic;
-      const total = edu + job + n.other;
+      const edu = univ + junior + n.eduOther, job = n.jobSchool + n.jobOther + n.jobPublic;
+      const total = edu + school + job + n.other;
       return { total, edu, job, school, ronin: ronin || 0, home: Math.max(0, n.other - (ronin || 0)), pubU: pubU || 0, pubJ: pubJ || 0, priU: Math.max(0, univ - (pubU || 0)), priJ: Math.max(0, junior - (pubJ || 0)), uj: univ + junior };
     };
     return { cur: calc(n, num(ye.pubUniv), num(ye.pubJunior), num(ye.ronin)), prev: calc(Store.data.history.summary[FY - 1], null, null, 0), FY };
@@ -183,7 +183,7 @@ const YE = {
       <tr>${rate('浪人等', 'ronin')}${inner('計', cur.uj, 'uj')}</tr>
       <tr>${rate('家事従事', 'home')}<td colspan="2"></td></tr>
       </tbody></table>
-      <p class="mt-small">注　各項目の（　）内は、前年同期の人数。専門学校等は、専修各種学校と大学校等。国公立・浪人等の人数は、手で入力した値です。</p></div>`;
+      <p class="mt-small">注　各項目の（　）内は、前年同期の人数。進学者は大学・短大など、専門学校等（専修各種学校・大学校等）は別に数えます。国公立・浪人等の人数は、手で入力した値です。</p></div>`;
   },
 
   /* ---------- Excel 出力 ---------- */
