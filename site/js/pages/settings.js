@@ -178,10 +178,12 @@ const Settings = {
       <section class="card">
         <h2>更新（新しい版）</h2>
         ${Updater.missing ? '<div class="notice notice-warn"><b>更新の部品（site/js/update.js）が見つかりません。</b>自動更新は使えません。最新の Polare.zip をダウンロードして、プログラムのフォルダを入れ直してください（データは消えません）。</div>' : ''}
+        ${Updater.web && !Updater.missing ? '<div class="notice notice-info">Web（GitHub Pages）で開いているので、プログラムは開くたびに最新になります。更新の操作は要りません。</div>' : ''}
+        <p><a class="btn btn-primary" id="updZip" href="https://github.com/mkt918/shushoku-senko2/releases/latest/download/Polare.zip" target="_blank" rel="noopener">最新版の zip をダウンロード</a>　<span class="sub">いつでも最新の公開版が落とせます（自動更新を使わない PC は、これを展開して入れ替えます）。Web 版のアドレス：<b>https://mkt918.github.io/shushoku-senko2/</b></span></p>
         <p id="updVersion">今の版：<b>v${esc(APP.version)}</b>　${Updater.available ? `<b class="upd-msg">新しい版 v${esc(Updater.available.version)} があります</b>` : ''}</p>
         <p>最後に確かめた日：${esc(localStorage.getItem(APP.key('updateCheckedAt')) || 'まだ')}　／　プログラムのフォルダ：<b id="updDir">確認中…</b></p>
         <p class="help">管理者でログインすると、1日に1回、GitHub に新しい版があるかを確かめます（送るのは確かめる問い合わせだけで、データは送りません）。新しい版は［更新する］を押したときに、プログラムのフォルダ（「起動.bat」と「site」が入っているフォルダ）に入れ替えます。入れ替える前のファイルは「前の版」フォルダに残ります。閲覧の先生のパソコンには、SharePoint の同期で届きます。</p>
-        <div class="btn-row"><button class="btn" id="updCheck">今すぐ確かめる</button><button class="btn" id="updChoose">プログラムのフォルダを選ぶ</button><button class="btn btn-danger-ghost" id="updRollbackS">前の版に戻す</button></div>
+        <div class="btn-row" ${Updater.web ? 'hidden' : ''}><button class="btn" id="updCheck">今すぐ確かめる</button><button class="btn" id="updChoose">プログラムのフォルダを選ぶ</button><button class="btn btn-danger-ghost" id="updRollbackS">前の版に戻す</button></div>
       </section>
 
       <section class="card">
@@ -286,17 +288,17 @@ const Settings = {
     }
     // 更新
     if ($('#updDir', view)) Share._get(Updater.DIR_KEY).then(h => { const el = $('#updDir', view); if (el) el.textContent = h ? h.name : '未設定（初めて更新するときに選びます）'; });
-    $('#updCheck', view).addEventListener('click', async () => {
+    if (!Updater.web) $('#updCheck', view).addEventListener('click', async () => {
       const a = await Updater.autoCheck(true);
       if (Updater.missing) return;
       UI.toast(a ? `新しい版 v${a.version} があります。上の帯の［更新する］で入れ替えます` : '新しい版はありません（または、GitHub につながりませんでした）', a ? 'ok' : 'info');
       UI.refresh();
     });
-    $('#updChoose', view).addEventListener('click', async () => {
+    if (!Updater.web) $('#updChoose', view).addEventListener('click', async () => {
       try { await Updater.forget(); const h = await Updater.folder(true); UI.toast(`プログラムのフォルダを「${h.name}」にしました`); UI.refresh(); }
       catch (e) { if (e.name !== 'AbortError') UI.toast(e.message || 'フォルダを選べませんでした', 'warn'); }
     });
-    $('#updRollbackS', view).addEventListener('click', async () => {
+    if (!Updater.web) $('#updRollbackS', view).addEventListener('click', async () => {
       if (!await UI.confirm('「前の版」フォルダに残っている、ひとつ前の版のプログラムに戻します。', { ok: '前の版に戻す', danger: true })) return;
       await Updater.ui('rollback');
     });
