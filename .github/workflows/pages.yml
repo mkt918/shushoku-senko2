@@ -1,0 +1,39 @@
+name: Pages
+
+# main が新しくなったとき、site/ を GitHub Pages に載せる（アプリ本体を Web で開けるようにする。2026-12-21 に KJ が決めた）。
+# 載せるのはプログラムだけ。データは入っていない（生徒のデータは各自のブラウザと、自分で保存する暗号化した JSON だけ）。
+# 事前に、リポジトリの Settings → Pages → Source を「GitHub Actions」にしておくこと。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 載せるものを集める（データは入れない）
+        run: |
+          mkdir _site
+          cp -r site/. _site/
+          rm -rf _site/前の版 _site/download _site/shared-data.js
+          find _site \( -name '*.json' ! -name files.json -o -name '*.xlsx' -o -name '*.csv' -o -name '*.pdf' \) | grep . && { echo '載せてはいけないファイルがあります'; exit 1; } || true
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

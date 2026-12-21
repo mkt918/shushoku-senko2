@@ -19,6 +19,9 @@ const Updater = {
   fetch: url => fetch(url, { cache: 'no-store' }),
   reload: () => location.reload(),
 
+  // Web（https://…github.io）で開いているときは、プログラムの更新は要らない（開くたびに最新）。ファイルの置き換えもしない
+  web: location.protocol !== 'file:',
+
   available: null,       // { tag, version }：新しい版があるとき
   checkedAt: null,
   error: '',
@@ -43,7 +46,7 @@ const Updater = {
 
   /** 管理者のログイン後に呼ぶ。1日に1回だけ確かめる（force で今すぐ） */
   async autoCheck(force = false) {
-    if (Auth.role !== 'admin') return null;
+    if (this.web || Auth.role !== 'admin') return null;
     const key = APP.key('updateCheckedAt'), today = todayISO();
     if (!force && localStorage.getItem(key) === today) return this.available;
     localStorage.setItem(key, today);
@@ -179,6 +182,7 @@ const Updater = {
 
   /** 管理者でログインしたあと（app.js）。途中で止まった更新があれば知らせ、1日1回の確認をする */
   async onLogin() {
+    if (this.web) return;
     this.render();
     if (!this.half()) this.autoCheck().catch(e => console.warn(e));
   },
