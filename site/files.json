@@ -1,5 +1,5 @@
 {
- "version": "0.8.2",
+ "version": "0.8.3",
  "files": [
   {
    "path": "site/css/app.css",
@@ -43,7 +43,7 @@
   },
   {
    "path": "site/js/core.js",
-   "sha256": "aa5f842c2f83f9d9096a0304aee27ca4ebad531aca745d7c371afc9eda745856",
+   "sha256": "9b4a46df334b616e4735a5513acd5e8011769623c2548cc87d26a96dd6e501f5",
    "size": 62508
   },
   {
@@ -88,8 +88,8 @@
   },
   {
    "path": "site/js/pages/manual.js",
-   "sha256": "697de0491497cf444d57bcff92f83ca0adb2f29328c24f309c14a9998d5b18f7",
-   "size": 25384
+   "sha256": "188024287167a2aa8889e6937af31a7e3e5f02a7d2d1ac300478a25ef1bbe4fa",
+   "size": 25372
   },
   {
    "path": "site/js/pages/outcomes.js",
@@ -143,8 +143,8 @@
   },
   {
    "path": "site/js/pages/yearend.js",
-   "sha256": "59b62d594046e73d4b69c66ac44451e9cb2daffc5b244a3fad36694fa34d6ea8",
-   "size": 34481
+   "sha256": "b3ead0cd372788d870132a07780848dfb3967e61acb279bd70c8e69dbc69911e",
+   "size": 34469
   },
   {
    "path": "site/js/roster9.js",
@@ -188,8 +188,8 @@
   },
   {
    "path": "site/js/yearend-docs.js",
-   "sha256": "bb271c56365714c4c35f1bb30e8053a13adbff49d69cf4eb3f86dbdebb97ff09",
-   "size": 19544
+   "sha256": "63a6fa2b2ea2cdc7913b63b735e546b0f5b9e1fe2609aa797dec4633b9ce9e4d",
+   "size": 19520
   },
   {
    "path": "site/lib/LICENSE-pptxgenjs.txt",
@@ -213,8 +213,8 @@
   },
   {
    "path": "site/viewer-bundle.js",
-   "sha256": "67d885622f5c23d15f75732ecfeb2568f5bd1fe26fb452cf1e0943c6717838cd",
-   "size": 2282989
+   "sha256": "a21bc4640ba6675711f3d0b3e3cb0f57c91201f1855a326feb6b5b9230e55a2b",
+   "size": 2282941
   },
   {
    "path": "site/閲覧.html",
@@ -227,7 +227,7 @@
    "eol": "crlf",
    "bom": true,
    "fill": "version",
-   "sha256": "def24f1be24be23e0d8813a1d2e21dfc0bac80e3346dc0f9c87b6d9cc99e594f",
+   "sha256": "556e92eee715f5a6989b2528d22b8ae29d52e47b4075b575ac783eebee8dfef3",
    "size": 8586
   },
   {
