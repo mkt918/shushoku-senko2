@@ -282,13 +282,34 @@ Object.assign(History, {
   },
 
   /** 専修・各種学校の進学先：指定校推薦／公募制推薦・総合型選抜・一般選抜（分野ごと） */
+  /** 一覧表に出す学校名：「専門学校」と「〇〇校」（分校）は書かない。保存してある名前は変えない */
+  senshuName(name) {
+    const s = String(name || '').trim();
+    const t = s.replace(/[（(][^（()）]*校[）)]$/, '')          // （〇〇校）
+      .replace(/[\s　]+(?![^\s　]*学校$)[^\s　]+校$/, '')          // 空白で区切った 〇〇校（「看護学校」などは残す）
+      .replace(/専門学校([^学]{0,10}校)?$/, '')                  // 〇〇専門学校、〇〇専門学校△△校
+      .replace(/^専門学校/, '').trim();
+    return t || s;
+  },
+  /** 表に出す名前が同じ行（分校など）は、1行にまとめて人数を足す */
+  mergeNames(rows) {
+    const m = new Map();
+    rows.forEach(x => {
+      const name = this.senshuName(x.r.name), e = m.get(name);
+      if (e) e.cells = e.cells.map((v, i) => v + x.cells[i]); else m.set(name, { r: x.r, name, cells: x.cells.slice() });
+    });
+    return [...m.values()];
+  },
   senshuTable() {
     const o = this.opts(), ys = this.yearsBack(o.senshuYears);
     const rows = this.merged('senshu').map(r => ({ r, cells: ys.map(y => this.cnt(r, y)) })).filter(x => !o.dropEmpty || x.cells.some(v => v));
-    const shitei = rows.filter(x => x.r.sec === 'shitei').sort((a, b) => a.r.ord - b.r.ord);
+    const shitei = this.mergeNames(rows.filter(x => x.r.sec === 'shitei').sort((a, b) => a.r.ord - b.r.ord));
     const fields = new Map();
     rows.filter(x => x.r.sec === 'open').forEach(x => { const k = x.r.field || 'その他'; if (!fields.has(k)) fields.set(k, { name: k, no: x.r.fieldNo || 99, rows: [] }); const g = fields.get(k); g.no = Math.min(g.no, x.r.fieldNo || 99); g.rows.push(x); });
-    const groups = [...fields.values()].sort((a, b) => a.no - b.no).map(g => Object.assign(g, { rows: g.rows.sort((a, b) => a.r.ord - b.r.ord) }));
+    // 「その他」は、番号が何であっても最後に置き、（９）とする。ほかは（１）から順に
+    const isEtc = g => g.name === 'その他';
+    let seq = 0;
+    const groups = [...fields.values()].sort((a, b) => (isEtc(a) - isEtc(b)) || a.no - b.no).map(g => Object.assign(g, { num: isEtc(g) ? 9 : ++seq, rows: this.mergeNames(g.rows.sort((a, b) => a.r.ord - b.r.ord)) }));
     const tot = list => ys.map((y, i) => list.reduce((t, x) => t + x.cells[i], 0));
     return { years: ys, shitei, groups, totals: { shitei: tot(shitei), open: tot(groups.flatMap(g => g.rows)) }, count: rows.length };
   },

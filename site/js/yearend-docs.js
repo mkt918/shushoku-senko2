@@ -17,7 +17,7 @@ const YE = {
       return `<td class="n${i === 0 ? ' cur' : ''}${n ? '' : ' z'}">${esc(t)}</td>`;
     }).join('');
   },
-  foot() { return '<p class="ye-note">※校名変更や学部・学科改変に伴い、記載内容に変更がある場合があります。最新の情報で確認してください。</p>'; },
+  foot(extra = '') { return `<p class="ye-note">※校名変更や学部・学科改変に伴い、記載内容に変更がある場合があります。最新の情報で確認してください。${extra}</p>`; },
 
   /* ---------- 学校斡旋就職先一覧 ---------- */
   workHtml() {
@@ -32,11 +32,11 @@ const YE = {
   /* ---------- 専修・各種学校の進学先一覧 ---------- */
   senshuHtml() {
     const t = History.senshuTable();
-    const tbl = (rows, nameHead) => `<table class="ye-tbl"><thead><tr><th class="nm">${nameHead}</th>${this.yh(t.years)}</tr></thead><tbody>${rows.map(x => `<tr><td class="nm">${esc(x.r.name)}</td>${this.yc(x, t.years)}</tr>`).join('')}</tbody></table>`;
+    const tbl = (rows, nameHead) => `<table class="ye-tbl"><thead><tr><th class="nm">${nameHead}</th>${this.yh(t.years)}</tr></thead><tbody>${rows.map(x => `<tr><td class="nm">${esc(x.name)}</td>${this.yc(x, t.years)}</tr>`).join('')}</tbody></table>`;
     return `<div class="ye-doc">${this.head('年度別専修・各種学校進学先一覧表', `${esc(Yr.long(Store.data.year))}版`)}
       <div class="ye-cols"><section class="ye-sec ${t.shitei.length <= 15 ? 'ye-keep' : ''}"><h3>１．指定校推薦</h3>${tbl(t.shitei, '学校名')}</section>
       <section class="ye-sec ye-sec-open"><h3>２．公募制推薦・総合型選抜・一般選抜</h3></section>
-      ${t.groups.map((g, i) => `<section class="ye-sec ${g.rows.length <= 15 ? 'ye-keep' : ''}"><h3 class="sub">（${zen(String(i + 1))}）${esc(g.name)}</h3>${tbl(g.rows, '学校名')}</section>`).join('')}</div>${this.foot()}</div>`;
+      ${t.groups.map(g => `<section class="ye-sec ${g.rows.length <= 15 ? 'ye-keep' : ''}"><h3 class="sub">（${zen(String(g.num))}）${esc(g.name)}</h3>${tbl(g.rows, '学校名')}</section>`).join('')}</div>${this.foot('また、同じ校名でも、学科やコースによって分類先（分野）は変わります。')}</div>`;
   },
 
   /* ---------- 四大・短大の進学先一覧 ---------- */
@@ -195,8 +195,8 @@ const YE = {
       Excel.download(`年度別学校斡旋就職先一覧_${Yr.label(FY)}.xlsx`, [{ name: '就職', rows, widths: [26, 30, ...t.years.map(() => 6), 9] }]);
     } else if (kind === 'senshu') {
       const t = History.senshuTable(), rows = [['区分', '分野', '学校名', ...t.years.map(Yr.label)]];
-      t.shitei.forEach(x => rows.push(['指定校推薦', '', x.r.name, ...x.cells.map(R)]));
-      t.groups.forEach(g => g.rows.forEach(x => rows.push(['公募制推薦・総合型選抜・一般選抜', g.name, x.r.name, ...x.cells.map(R)])));
+      t.shitei.forEach(x => rows.push(['指定校推薦', '', x.name, ...x.cells.map(R)]));
+      t.groups.forEach(g => g.rows.forEach(x => rows.push(['公募制推薦・総合型選抜・一般選抜', g.name, x.name, ...x.cells.map(R)])));
       Excel.download(`年度別専修各種進学先一覧_${Yr.label(FY)}.xlsx`, [{ name: '専修各種', rows, widths: [28, 18, 34, ...t.years.map(() => 6)] }]);
     } else if (kind === 'univ') {
       const t = History.univTable(), rows = [['校種', '区分', '学校名', '学部・学科', '学科・専攻', ...t.years.map(Yr.label)]];

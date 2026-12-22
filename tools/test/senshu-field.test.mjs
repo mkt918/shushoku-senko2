@@ -32,3 +32,19 @@ await suite('専修各種の分野の振り分け', async ({ check }) => {
     return [p.moves.length, p.unmatched.length, after, n, by('a').field, by('d').field, OC.fieldOf('グラフィックデザイン科').code];`,
     [3, 1, ['衛生:400', '農業:200', '教育・社会福祉:500', '医療:300'], 4, '旧甲', '旧丙', 800]);
 });
+
+await suite('専修各種：その他は最後・（９）', async ({ check }) => {
+  await check('etc-last', `
+    const d = blankData(2026); Store.data = d; Store.data.year = 2026;
+    const row = (id, name, field, no) => ({ id, sec: 'open', field, fieldNo: no, name, counts: { 2025: 1 }, marks: {}, ord: no });
+    d.history.senshu = [row('a', '架空校A', 'その他', 1), row('b', '架空校B', '旧乙', 2), row('c', '架空校C', '旧丙', 3)];
+    const t = History.senshuTable();
+    return [t.groups.map(g => g.num + g.name), YE.senshuHtml().includes('（９）その他')];`,
+    [['1旧乙', '2旧丙', '9その他'], true]);
+});
+
+await suite('専修各種：学校名の表記', async ({ check }) => {
+  await check('short-names', `
+    return ['架空専門学校', '架空専門学校東校', '専門学校架空', '架空学院（東校）', '架空学院　東校', '架空看護学校', '架空医療 看護学校'].map(n => History.senshuName(n));`,
+    ['架空', '架空', '架空', '架空学院', '架空学院', '架空看護学校', '架空医療 看護学校']);
+});
