@@ -470,7 +470,7 @@ const ImportTypes = {
 
   outShingaku: {
     label: '進路決定：進学',
-    desc: '進学の進路先。列：番号（4桁）・方法（総合型／指定校／AO／公募型／一般）・校種（専門／短大／四大）・校名・学部・学科・専攻・専修・コース等・備考・状態（決定／活動中。空欄は決定）。校種が空欄でも、校名から判断します。「進路決定」の画面に入ります（就職は別の取り込みです）。',
+    desc: '進学の進路先。列：番号（4桁）・方法（総合型／指定校／AO／公募型／一般）・校種（専門／短大／四大）・校名・学部・学科・専攻・専修・コース等・備考・状態（決定／活動中。空欄は決定）。専門学校などの分野は、列「分類コード」「分野名」（氏名(参考)の列は読み飛ばします）。校種が空欄でも、校名から判断します。「進路決定」の画面に入ります（就職は別の取り込みです）。',
     detect: rows => Excel.findHeader(rows, [/^(学校名|校名)$/]) >= 0 && Excel.findHeader(rows, [/^(受験)?方法$/]) >= 0,
     parse(rows) {
       const hi = Excel.findHeader(rows, [/^(学校名|校名)$/]);
@@ -478,7 +478,8 @@ const ImportTypes = {
       const h = rows[hi].map(c => Excel.norm(c));
       const c = { no3: Excel.col(h, [/^4?桁?番号$/, ...NO3_PATTERNS]), exam: Excel.col(h, [/^(受験)?方法$/]), level: Excel.col(h, [/^(校種|種別|区分)$/]),
         school: Excel.col(h, [/^(学校名|校名)$/]), faculty: Excel.col(h, [/^学部/]), dept: Excel.col(h, [/^学科/]),
-        major: Excel.col(h, [/^(専攻|専修|コース)/]), remarks: Excel.col(h, [/^備考/]), status: Excel.col(h, [/^(状態|状況)$/]) };
+        major: Excel.col(h, [/^(専攻|専修|コース)/]), remarks: Excel.col(h, [/^備考/]), status: Excel.col(h, [/^(状態|状況)$/]),
+        fieldCode: Excel.col(h, [/^分類コ[ー-]ド$/]), field: Excel.col(h, [/^分野(名)?$/]) };
       if (c.no3 < 0) throw new Error('「番号」の列が見つかりません。');
       const get = (r, k) => c[k] >= 0 ? String(r[c[k]] ?? '').trim() : '';
       const items = [], skipped = [];
@@ -490,16 +491,16 @@ const ImportTypes = {
         const exam = OutImport.exam(get(r, 'exam')); if (exam == null) { skipped.push({ row, reason: `${no3}：方法「${get(r, 'exam')}」が分かりません（総合型・指定校・AO・公募型・一般）` }); return; }
         const level = OutImport.level(get(r, 'level'), school); if (!level) { skipped.push({ row, reason: `${no3}：校種が分かりません（専門・短大・四大など）` }); return; }
         const status = OutImport.status(get(r, 'status')); if (!status) { skipped.push({ row, reason: `${no3}：状態は「決定」か「活動中」` }); return; }
-        items.push({ no3, dest: { status, level, exam, school, faculty: get(r, 'faculty'), dept: get(r, 'dept'), major: get(r, 'major'), remarks: get(r, 'remarks') } });
+        items.push({ no3, dest: { status, level, exam, school, faculty: get(r, 'faculty'), dept: get(r, 'dept'), major: get(r, 'major'), remarks: get(r, 'remarks'), field: get(r, 'field'), fieldCode: String(Excel.norm(get(r, 'fieldCode')) || '') } });
       });
       return { items, skipped, info: `進学 ${items.length} 人（${OC.LEVELS.map(([k, n]) => [n, items.filter(x => x.dest.level === k).length]).filter(x => x[1]).map(x => x.join(' ')).join('／')}）` };
     },
     apply(items) { return OutImport.apply(items, '進学'); },
     template() {
-      const head = ['番号', '方法', '校種', '校名', '学部', '学科', '専攻・専修・コース等', '備考', '状態', '氏名(参考)'];
+      const head = ['番号', '方法', '校種', '校名', '学部', '学科', '専攻・専修・コース等', '備考', '状態', '氏名(参考)', '分類コード', '分野名'];
       const rows = Outcomes.list().filter(x => x.d.type === '進学' || x.s.course === '進学').map(({ s }) => {
         const d = s.dest && s.dest.type === '進学' ? s.dest : {};
-        return [s.no3, d.exam || '', { univ: '四大', junior: '短大', senshu: '専門' }[d.level] || OC.levelName(d.level), d.school || '', d.faculty || '', d.dept || '', d.major || '', d.remarks || '', d.status || '', s.name || ''];
+        return [s.no3, d.exam || '', { univ: '四大', junior: '短大', senshu: '専門' }[d.level] || OC.levelName(d.level), d.school || '', d.faculty || '', d.dept || '', d.major || '', d.remarks || '', d.status || '', s.name || '', d.fieldCode || '', d.field || ''];
       });
       Excel.downloadCsv('取り込み用_進路決定_進学.csv', [head, ...rows]);
     },

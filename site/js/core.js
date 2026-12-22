@@ -4,7 +4,7 @@
    ============================================================ */
 
 const APP = {
-  version: '0.9.2',
+  version: '0.9.3',
   schema: 1,
   prefix: 'shushoku-senko2',           // ブラウザ内の保存の名前の頭（元のツール shushoku-senko と混ざらないように）
   get storageKey() { return this.key('autosave'); },

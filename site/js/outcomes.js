@@ -141,12 +141,9 @@ const Outcomes = {
         add(History.keyOf('work', r), r);
       } else if (kind === 'senshu' && d.type === '進学' && ['senshu', 'college', 'nurse'].includes(d.level) && d.school) {
         const sec = d.exam === '指定校推薦' ? 'shitei' : 'open';
-        let field = sec === 'open' ? (d.field || '') : '';
-        if (sec === 'open' && !field) {
-          const fs = [...new Set(H.senshu.filter(r => r.sec === 'open' && schoolKey(r.name) === schoolKey(d.school)).map(r => r.field))];
-          if (fs.length === 1) field = fs[0];
-        }
-        const r = { sec, field, fieldNo: 99, name: d.school };
+        // 分野は、今年度から新しい分類（分類コード・分野名）。過去の行の分野は変えない（前の年の分野を当てはめもしない）
+        const field = sec === 'open' ? (d.field || '') : '';
+        const r = { sec, field, fieldNo: sec === 'open' && field ? (parseInt(d.fieldCode, 10) || 99) : 99, name: d.school };
         add(History.keyOf('senshu', r), r);
       } else if (kind === 'univ' && d.type === '進学' && ['univ', 'junior'].includes(d.level) && d.school) {
         const r = { level: d.level, sec: d.exam === '指定校推薦' ? 'shitei' : 'open', school: d.school, faculty: d.faculty || '', dept: d.dept || '' };
@@ -222,7 +219,7 @@ Object.assign(History, {
     const rows = this.merged('senshu').map(r => ({ r, cells: ys.map(y => this.cnt(r, y)) })).filter(x => !o.dropEmpty || x.cells.some(v => v));
     const shitei = rows.filter(x => x.r.sec === 'shitei').sort((a, b) => a.r.ord - b.r.ord);
     const fields = new Map();
-    rows.filter(x => x.r.sec === 'open').forEach(x => { const k = x.r.field || 'その他'; if (!fields.has(k)) fields.set(k, { name: k, no: x.r.fieldNo || 99, rows: [] }); fields.get(k).rows.push(x); });
+    rows.filter(x => x.r.sec === 'open').forEach(x => { const k = x.r.field || 'その他'; if (!fields.has(k)) fields.set(k, { name: k, no: x.r.fieldNo || 99, rows: [] }); const g = fields.get(k); g.no = Math.min(g.no, x.r.fieldNo || 99); g.rows.push(x); });
     const groups = [...fields.values()].sort((a, b) => a.no - b.no).map(g => Object.assign(g, { rows: g.rows.sort((a, b) => a.r.ord - b.r.ord) }));
     const tot = list => ys.map((y, i) => list.reduce((t, x) => t + x.cells[i], 0));
     return { years: ys, shitei, groups, totals: { shitei: tot(shitei), open: tot(groups.flatMap(g => g.rows)) }, count: rows.length };
