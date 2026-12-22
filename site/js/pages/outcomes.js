@@ -80,7 +80,12 @@ const OutcomesPage = {
     if (kind === 'junior') return [...new Set([...fromH(['junior']), ...fromM('junior')])];
     return [...new Set([...H.senshu.map(r => r.name), ...fromM('senshu')])];
   },
-  fields() { const H = Store.data.history.senshu, m = new Map(); H.filter(r => r.sec === 'open').forEach(r => { if (r.field && !m.has(r.field)) m.set(r.field, r.fieldNo || 99); }); return [...m.entries()].sort((a, b) => a[1] - b[1]).map(x => x[0]); },
+  fields() {
+    const H = Store.data.history.senshu, m = new Map();
+    H.filter(r => r.sec === 'open').forEach(r => { if (r.field && !m.has(r.field)) m.set(r.field, r.fieldNo || 99); });
+    Outcomes.list().forEach(({ d }) => { if (d.type === '進学' && d.field && !m.has(d.field)) m.set(d.field, parseInt(d.fieldCode, 10) || 99); });
+    return [...m.entries()].sort((a, b) => a[1] - b[1]).map(x => x[0]);
+  },
 
   async edit(id) {
     const s = Students.byId(id), cur = Outcomes.of(s);
@@ -109,9 +114,10 @@ const OutcomesPage = {
         ${f('学科（短大は専攻・コース）', inp('dept', cur.dept, '', 'dlDept'))}
         ${f('専攻・専修・コース等', inp('major', cur.major))}
         ${f('備考', inp('remarks', cur.remarks), 'wide')}
-        ${f('専修・各種の分野', sel('field', [['', '（自動／未設定）'], ...this.fields().map(x => [x, x])], cur.field), 'wide')}</div></div>
+        ${f('分野名（専修・各種。今年度からの新しい分類）', inp('field', cur.field, '例：文化・教養', 'dlField'))}
+        ${f('分類コード', inp('fieldCode', cur.fieldCode, '例：800'))}</div></div>
       <div class="oc-sec" data-sec="その他"><h3>その他</h3><div class="grid">${f('内容', inp('note', cur.note, '例：家事手伝い・未定'), 'wide')}</div></div>
-      <datalist id="dlWork"></datalist><datalist id="dlSchool"></datalist><datalist id="dlFac"></datalist><datalist id="dlDept"></datalist>`;
+      <datalist id="dlWork"></datalist><datalist id="dlSchool"></datalist><datalist id="dlFac"></datalist><datalist id="dlDept"></datalist><datalist id="dlField"></datalist>`;
     const hist = (s.destLog || []).map(h => `<li>${esc(h.at)}　${esc(h.from)}${h.fromDesc ? `（${esc(h.fromDesc)}）` : ''} → ${esc(h.to)}</li>`).join('');
     if (hist) body.insertAdjacentHTML('beforeend', `<details class="oc-log"><summary>進路の変更履歴（${s.destLog.length}件）</summary><ul>${hist}</ul></details>`);
     let lastType = cur.type;
@@ -131,12 +137,14 @@ const OutcomesPage = {
       const lv = $('[data-k="level"]', body).value;
       const dl = (id, arr) => { $(id, body).innerHTML = arr.map(x => `<option value="${esc(x)}">`).join(''); };
       dl('#dlWork', this.names('work'));
+      dl('#dlField', this.fields());
       dl('#dlSchool', this.names(lv === 'univ' ? 'univ' : lv === 'junior' ? 'junior' : 'senshu'));
       const sc = $('[data-k="school"]', body).value, key = schoolKey(sc);
       const hu = Store.data.history.univ.filter(r => schoolKey(r.school) === key), mu = ((Store.data.history.master || {})[lv === 'junior' ? 'junior' : 'univ'] || []).filter(r => schoolKey(r.name) === key);
       dl('#dlFac', [...new Set([...hu.map(r => r.faculty), ...mu.map(r => r.faculty)].filter(Boolean))]);
       dl('#dlDept', [...new Set([...hu.map(r => r.dept), ...mu.map(r => r.dept)].filter(Boolean))]);
-      $('[data-k="field"]', body).closest('.field').style.display = ['senshu', 'college', 'nurse'].includes(lv) && $('[data-k="exam"]', body).value !== '指定校推薦' ? '' : 'none';
+      const showField = ['senshu', 'college', 'nurse'].includes(lv) && $('[data-k="exam"]', body).value !== '指定校推薦' ? '' : 'none';
+      $('[data-k="field"]', body).closest('.field').style.display = $('[data-k="fieldCode"]', body).closest('.field').style.display = showField;
       $('[data-k="faculty"]', body).closest('.field').style.display = $('[data-k="dept"]', body).closest('.field').style.display = ['univ', 'junior'].includes(lv) ? '' : 'none';
     };
     body.addEventListener('input', upd); body.addEventListener('change', upd);
@@ -153,7 +161,7 @@ const OutcomesPage = {
       else {
         const d = { type: v.type, status: v.status || '決定' };
         if (v.type === '就職') Object.assign(d, { jobKind: v.jobKind, company: v.company, companyFull: v.companyFull, ind: v.ind, occ: v.occ, jobTitle: v.jobTitle });
-        if (v.type === '進学') Object.assign(d, { level: v.level, exam: v.exam, school: v.school, faculty: v.faculty, dept: v.dept, major: v.major, remarks: v.remarks, field: v.field });
+        if (v.type === '進学') Object.assign(d, { level: v.level, exam: v.exam, school: v.school, faculty: v.faculty, dept: v.dept, major: v.major, remarks: v.remarks, field: v.field, fieldCode: v.fieldCode });
         if (v.type === 'その他') d.note = v.note;
         s.dest = d;
       }
