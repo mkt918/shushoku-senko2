@@ -189,19 +189,8 @@ const YE = {
   /* ---------- Excel 出力 ---------- */
   excel(kind) {
     const FY = Store.data.year, R = n => (n ? n : '');
-    if (kind === 'work') {
-      const t = History.workTable(), rows = [['業種', '会社名', ...t.years.map(Yr.label), t.olderLabel]];
-      t.groups.forEach(g => g.rows.forEach(x => rows.push([g.label, x.r.name, ...x.cells.map(R), R(x.older)])));
-      Excel.download(`年度別学校斡旋就職先一覧_${Yr.label(FY)}.xlsx`, [{ name: '就職', rows, widths: [26, 30, ...t.years.map(() => 6), 9] }]);
-    } else if (kind === 'senshu') {
-      const t = History.senshuTable(), rows = [['区分', '分野', '学校名', ...t.years.map(Yr.label)]];
-      t.shitei.forEach(x => rows.push(['指定校推薦', '', x.name, ...x.cells.map(R)]));
-      t.groups.forEach(g => g.rows.forEach(x => rows.push(['公募制推薦・総合型選抜・一般選抜', g.name, x.name, ...x.cells.map(R)])));
-      Excel.download(`年度別専修各種進学先一覧_${Yr.label(FY)}.xlsx`, [{ name: '専修各種', rows, widths: [28, 18, 34, ...t.years.map(() => 6)] }]);
-    } else if (kind === 'univ') {
-      const t = History.univTable(), rows = [['校種', '区分', '学校名', '学部・学科', '学科・専攻', ...t.years.map(Yr.label)]];
-      t.parts.forEach(p => p.rows.forEach(x => rows.push([p.level === 'univ' ? '四年制大学' : '短期大学', p.sec === 'shitei' ? '指定校推薦' : '公募制推薦・一般推薦', x.r.school, x.r.faculty, x.r.dept, ...x.cells.map(R)])));
-      Excel.download(`年度別四大短大進学先一覧_${Yr.label(FY)}.xlsx`, [{ name: '大学短大', rows, widths: [10, 18, 22, 18, 22, ...t.years.map(() => 6)] }]);
+    if (['work', 'senshu', 'univ'].includes(kind)) {
+      YeXlsx.download(kind);
     } else {
       const M = Store.data.history.master, def = this.MASTER[kind];
       Excel.download(`${Yr.long(M.year)}${def.title}.xlsx`, [{ name: def.title.slice(0, 20), rows: [def.head.map(h => h[1]), ...M[kind].map(r => def.head.map(([k]) => r[k] || ''))], widths: def.head.map(([k]) => k === 'name' ? 28 : k === 'addr' || k === 'exam' || k === 'crit' ? 30 : 16) }]);
