@@ -246,6 +246,9 @@ const YearendPage = {
           ${imp('univ', '年度別四大・短大進学先一覧', '「R7_進学先一覧（四大・短大）ワークシート1枚」')}
           ${imp('master', '指定校一覧（進路の手引の原稿）', '「R7_進路の手引　指定校一覧原稿　ワークシート3枚」（四大・短大・専修各種）')}
         </div></section>
+      <section class="card"><h2>専修各種の分野を新しい分類にそろえる</h2>
+        <p class="sub">過去の専修各種（公募制推薦・総合型選抜・一般選抜）の行を、学校名の語句から、新しい分類表（工業・農業・医療・衛生・教育社会福祉・商業実務・服飾家政・文化教養）に振り分けます。実行前に一覧で確かめられ、元の分野は残るので取り消せます。</p>
+        <div class="btn-row"><button class="btn btn-primary" id="hsReclass">振り分けを確かめる</button>${H.senshu.some(r => r.oldField !== undefined) ? '<button class="btn" id="hsReclassUndo">振り分けを取り消す</button>' : ''}</div></section>
       <section class="card"><h2>求人票数の推移</h2>
         <p class="sub">過去の年は入力した値、<b>今年度（${Yr.label(FY)}）は求人票の件数から自動</b>です（区分が「一般」のもの）。</p>
         <div class="ds-row">${Array.from({ length: 11 }, (_, i) => FY - 11 + i).map(y => `<label class="ds-f"><span>${Yr.label(y)}</span><input type="number" data-jobs="${y}" value="${H.jobs[y] ?? ''}" class="w-num" style="width:70px"></label>`).join('')}
@@ -259,6 +262,9 @@ const YearendPage = {
           <input type="search" id="hsQ" class="grow" placeholder="名前で検索" value="${esc(st.hq)}"><button class="btn btn-sm" id="hsAdd">＋ 行を追加</button></div>
         <div id="hsRows"></div></section>`;
     $$('[data-imp]', el).forEach(b => b.addEventListener('click', () => this.importKind(b.dataset.imp)));
+    $('#hsReclass', el).addEventListener('click', () => this.reclass());
+    const ru = $('#hsReclassUndo', el);
+    if (ru) ru.addEventListener('click', async () => { if (await UI.confirm('振り分けた専修各種の分野を、元の分野に戻しますか？', { ok: '戻す' })) { const n = History.reclassUndo(); Store.changed(); UI.refresh(); UI.toast(`${n} 行を元に戻しました`); } });
     $$('[data-jobs]', el).forEach(i => i.addEventListener('change', () => { const v = num(i.value); if (v == null) delete H.jobs[i.dataset.jobs]; else H.jobs[i.dataset.jobs] = v; Store.changed(); }));
     const drawSum = () => {
       const y = +$('#hsYear', el).value; st.hy = y; const s = H.summary[y] || {};
@@ -271,6 +277,21 @@ const YearendPage = {
     $('#hsQ', el).addEventListener('input', e => { st.hq = e.target.value; this.drawRows($('#hsRows', el)); });
     $('#hsAdd', el).addEventListener('click', () => this.editRow(null));
     this.drawRows($('#hsRows', el));
+  },
+  async reclass() {
+    const plan = History.reclassPlan();
+    if (!plan.total) { UI.toast('専修各種（公募制ほか）の実績の行がありません', 'warn'); return; }
+    const body = document.createElement('div');
+    const byMajor = {}; plan.moves.forEach(x => { (byMajor[x.g.name] = byMajor[x.g.name] || []).push(x); });
+    const opts = ['<option value="">（そのまま）</option>', ...OC.majors().map(m => `<option value="${m.code}">${m.code} ${esc(m.name)}</option>`)].join('');
+    body.innerHTML = `<p>${plan.total} 行のうち、<b>${plan.moves.length} 行</b>を振り分けます（すでに新しい分類：${plan.done.length} 行、語句が見つからない：${plan.unmatched.length} 行）。</p>
+      ${Object.entries(byMajor).map(([n, list]) => `<details><summary><b>${esc(n)}</b>　${list.length} 行</summary><ul class="sm">${list.map(x => `<li>${esc(x.r.name)}　<span class="sub">（${esc(x.r.field || '分野なし')} → ${esc(x.g.subName)}／語句「${esc(x.g.keyword)}」）</span></li>`).join('')}</ul></details>`).join('')}
+      ${plan.unmatched.length ? `<h3 style="margin:12px 0 4px">語句が見つからない行（選ばなければ、今の分野のまま）</h3><div class="table-wrap"><table class="tbl"><tbody>${plan.unmatched.map(r => `<tr><td>${esc(r.name)}</td><td class="sm">${esc(r.field || '分野なし')}</td><td><select data-r="${r.id}">${opts}</select></td></tr>`).join('')}</tbody></table></div>` : ''}`;
+    const res = await UI.modal({ title: '専修各種の分野を振り分ける', body, wide: true, buttons: [{ label: 'キャンセル', value: null }, { label: `${plan.moves.length} 行を振り分ける`, kind: 'primary', value: 'ok' }] });
+    if (res !== 'ok') return;
+    const choose = {}; $$('[data-r]', body).forEach(s => { if (s.value) choose[s.dataset.r] = s.value; });
+    History.reclassApply(plan, choose); Store.changed(); UI.refresh();
+    UI.toast(`${plan.moves.length + Object.keys(choose).length} 行を振り分けました（取り消せます）`);
   },
   rowName(kind, r) { return kind === 'univ' ? [r.school, r.faculty, r.dept].filter(Boolean).join(' / ') : r.name; },
   drawRows(el) {

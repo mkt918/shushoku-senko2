@@ -1,5 +1,5 @@
 {
- "version": "0.9.3",
+ "version": "0.9.4",
  "files": [
   {
    "path": "site/css/app.css",
@@ -43,7 +43,7 @@
   },
   {
    "path": "site/js/core.js",
-   "sha256": "a60dd5ebd43dc16d553eec04e6aa21caa775453d715d2b02ffac63355387dde9",
+   "sha256": "f98702e338b018e48c7ba55218d39e108a5b13cd23526dac50a1fe1d6b2e568d",
    "size": 62166
   },
   {
@@ -63,8 +63,8 @@
   },
   {
    "path": "site/js/outcomes.js",
-   "sha256": "386154d349d720fdeaea8f09808f1892b46106895b0b7d731c45384126b73ef3",
-   "size": 17580
+   "sha256": "06252c4d7eabfaaca0ccd6c57567e5a568e5443464f4560ecbc2ec282612c0b9",
+   "size": 23322
   },
   {
    "path": "site/js/pages/applications.js",
@@ -93,8 +93,8 @@
   },
   {
    "path": "site/js/pages/outcomes.js",
-   "sha256": "40f455757b5ba96f7cbbdb50c0c6b4beb97290a9b89ac55b94c69c1b99984c97",
-   "size": 14927
+   "sha256": "afb4aeca6b5c7211960a75555a05ca397ae195ded515f26f47d45dfff1f71a84",
+   "size": 15005
   },
   {
    "path": "site/js/pages/planned.js",
@@ -143,8 +143,8 @@
   },
   {
    "path": "site/js/pages/yearend.js",
-   "sha256": "e818c16de1e6227af5bf746b28491afad1021fb618afeea53b55ce68071bef13",
-   "size": 36395
+   "sha256": "f8def38039db0e46a03d0c2eec9a6d852860a6c8279549b7e57c808abfa20aa0",
+   "size": 39582
   },
   {
    "path": "site/js/roster9.js",
@@ -213,8 +213,8 @@
   },
   {
    "path": "site/viewer-bundle.js",
-   "sha256": "eae205e4b1eb7f75426ed7f5bb531ce66bda60a91280e852235e76418902de87",
-   "size": 2289785
+   "sha256": "8d2ca441e62c61e975b2e59942d1af3dd2625c157848c151c03bba506dd068cf",
+   "size": 2298914
   },
   {
    "path": "site/閲覧.html",
@@ -227,7 +227,7 @@
    "eol": "crlf",
    "bom": true,
    "fill": "version",
-   "sha256": "efea3df2bf7c4b23680441fb7f7c471df325a200b7895690d8be6458593d626f",
+   "sha256": "79f1ff15d5b20f7e86d5396a265a78acb7811c07115cebba99f8a0a66c3bb924",
    "size": 8586
   },
   {

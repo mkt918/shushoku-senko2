@@ -17,3 +17,18 @@ await suite('専修各種の新しい分野', async ({ check }) => {
       t.groups.map(g => g.name + ':' + g.no + ':' + g.rows.map(x => x.cells[0]).join('/'))];`,
     [3, 0, '800', '文化・教養', ['旧分野:1:0', '文化・教養:800:2']]);
 });
+
+// 過去の行を新しい分類表に振り分ける
+await suite('専修各種の分野の振り分け', async ({ check }) => {
+  await check('reclass', `
+    const d = blankData(2026); Store.data = d; Store.data.year = 2026;
+    const row = (id, name, field, no) => ({ id, sec: 'open', field, fieldNo: no, name, counts: { 2025: 1 }, marks: {}, ord: no });
+    d.history.senshu = [row('a', '架空調理製菓専門学校', '旧甲', 1), row('b', '架空ドッグトレーナー学院', '旧乙', 2), row('c', '架空介護福祉専門学校', '旧甲', 1), row('d', '架空不明学院', '旧丙', 3)];
+    const p = History.reclassPlan();
+    History.reclassApply(p, { d: '300' });
+    const by = id => d.history.senshu.find(r => r.id === id);
+    const after = ['a', 'b', 'c', 'd'].map(i => by(i).field + ':' + by(i).fieldNo);
+    const n = History.reclassUndo();
+    return [p.moves.length, p.unmatched.length, after, n, by('a').field, by('d').field, OC.fieldOf('グラフィックデザイン科').code];`,
+    [3, 1, ['衛生:400', '農業:200', '教育・社会福祉:500', '医療:300'], 4, '旧甲', '旧丙', 800]);
+});
