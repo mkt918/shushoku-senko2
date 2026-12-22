@@ -18,6 +18,50 @@ const OC = {
   fw(ch) { return ch ? String.fromCharCode(ch.charCodeAt(0) + 0xFEE0) : ''; },
   indLabel(l) { return l ? `${this.fw(l)}${this.IND_NAMES[l] || ''}` : 'その他（業種未設定）'; },
   levelName(k) { return (this.LEVELS.find(x => x[0] === k) || [])[1] || ''; },
+  /** 専修・各種学校の分野の分類表（2026-12-22 から。原稿の分類表）：[大分類コード, 大分類, 小分類コード, 小分類, 語句（|区切り）] */
+  FIELD_TABLE: [
+    [100, '工業関係', 110, 'IT・情報処理', '情報処理|プログラミング|AI|ネットワーク|セキュリティ|システム'],
+    [100, '工業関係', 120, 'ゲーム・CG・Web', 'ゲーム|CG|Webデザイン|アプリ開発'],
+    [100, '工業関係', 130, '機械・自動車・電気', '自動車整備|機械|電気|電子|ロボット|航空整備'],
+    [100, '工業関係', 140, '建築・土木・インテリア', '建築|土木|CAD|測量|インテリア設計'],
+    [200, '農業関係', 210, '農業・園芸・バイオ', '農業|園芸|造園|バイオ|フラワー'],
+    [200, '農業関係', 220, '動物・ペット（非医療）', 'トリマー|ドッグトレーナー|動物飼育|ペット'],
+    [300, '医療関係', 310, '看護・保健', '看護|助産|保健'],
+    [300, '医療関係', 320, 'リハビリ・治療', '理学療法|作業療法|言語聴覚|柔道整復|鍼灸'],
+    [300, '医療関係', 330, '歯科・検査・その他医療', '歯科衛生|歯科技工|臨床検査|診療放射線|救急救命|愛玩動物看護'],
+    [400, '衛生関係', 410, '美容・理容・エステ', '美容|理容|ヘアメイク|エステ|ネイル|ビューティー'],
+    [400, '衛生関係', 420, '調理・製菓・栄養', '調理|製菓|製パン|栄養|カフェ|フード'],
+    [500, '教育・社会福祉関係', 510, '保育・幼児教育', '保育|幼児教育|こども'],
+    [500, '教育・社会福祉関係', 520, '介護・社会福祉', '介護福祉|社会福祉|精神保健福祉|福祉'],
+    [600, '商業実務関係', 610, 'ビジネス・会計・事務', '経営|経理|簿記|会計|秘書|ビジネス'],
+    [600, '商業実務関係', 620, '医療事務・調剤事務', '医療事務|調剤|診療情報管理'],
+    [600, '商業実務関係', 630, '観光・ホテル・ブライダル', '旅行|観光|ホテル|ブライダル|エアライン'],
+    [700, '服飾・家政関係', 710, 'ファッション・アパレル', 'ファッション|アパレル|スタイリスト|和裁|洋裁'],
+    [800, '文化・教養関係', 810, 'デザイン・美術・映像', 'グラフィック|イラスト|マンガ|アニメ|写真|映像|デザイン'],
+    [800, '文化・教養関係', 820, '音楽・芸能・声優', '音楽|音響|声優|俳優|演劇|ダンス'],
+    [800, '文化・教養関係', 830, '語学・国際', '英語|韓国語|中国語|通訳|翻訳|国際|語学'],
+    [800, '文化・教養関係', 840, '公務員・スポーツ・その他', '公務員|スポーツ|トレーナー|インストラクター'],
+  ],
+  /** 分野名（一覧の見出し）は大分類の名前から「関係」を除いたもの（例：文化・教養） */
+  majors() {
+    const m = new Map();
+    this.FIELD_TABLE.forEach(([c, n]) => { if (!m.has(c)) m.set(c, n.replace(/関係$/, '')); });
+    return [...m.entries()].map(([code, name]) => ({ code, name }));
+  },
+  /** 分野名・コードから大分類を探す（分野名だけ、コードだけでも可）。なければ null */
+  majorOf(name, code) {
+    const ms = this.majors(), c = parseInt(code, 10), n = String(name || '').replace(/関係$/, '').trim();
+    return ms.find(x => x.code === c) || ms.find(x => x.name === n) || null;
+  },
+  /** 学校名・学科などの文字から分類を決める。語句のうち最も長く一致したものの小分類。なければ null */
+  fieldOf(...texts) {
+    const t = toHalf(texts.filter(Boolean).join(' ')).toLowerCase();
+    let best = null;
+    this.FIELD_TABLE.forEach(([code, major, sc, sn, kw]) => kw.split('|').forEach(k => {
+      if (t.includes(toHalf(k).toLowerCase()) && (!best || k.length > best.len)) best = { len: k.length, code, name: major.replace(/関係$/, ''), sub: sc, subName: sn, keyword: k };
+    }));
+    return best;
+  },
 };
 
 const Outcomes = {
@@ -142,8 +186,10 @@ const Outcomes = {
       } else if (kind === 'senshu' && d.type === '進学' && ['senshu', 'college', 'nurse'].includes(d.level) && d.school) {
         const sec = d.exam === '指定校推薦' ? 'shitei' : 'open';
         // 分野は、今年度から新しい分類（分類コード・分野名）。過去の行の分野は変えない（前の年の分野を当てはめもしない）
-        const field = sec === 'open' ? (d.field || '') : '';
-        const r = { sec, field, fieldNo: sec === 'open' && field ? (parseInt(d.fieldCode, 10) || 99) : 99, name: d.school };
+        let field = sec === 'open' ? (d.field || '') : '', no = parseInt(d.fieldCode, 10) || 0;
+        if (sec === 'open' && field) { const mj = OC.majorOf(field, d.fieldCode); if (mj) { field = mj.name; no = mj.code; } }
+        else if (sec === 'open') { const g = OC.fieldOf(d.school, d.dept, d.major); if (g) { field = g.name; no = g.code; } }   // 分野が空欄なら、学校名・学科の語句から分類表で決める
+        const r = { sec, field, fieldNo: field ? (no || 99) : 99, name: d.school };
         add(History.keyOf('senshu', r), r);
       } else if (kind === 'univ' && d.type === '進学' && ['univ', 'junior'].includes(d.level) && d.school) {
         const r = { level: d.level, sec: d.exam === '指定校推薦' ? 'shitei' : 'open', school: d.school, faculty: d.faculty || '', dept: d.dept || '' };
@@ -191,6 +237,28 @@ Object.assign(History, {
       have.push(r); have.sort((a, b) => a.ord - b.ord);
     });
     return rows;
+  },
+  /** 過去の専修各種（公募制ほか）の行を、新しい分類表に振り分ける案。語句が見つからない行は unmatched */
+  reclassPlan() {
+    const rows = Store.data.history.senshu.filter(r => r.sec === 'open'), moves = [], unmatched = [], done = [];
+    rows.forEach(r => {
+      const g = OC.fieldOf(r.name);
+      if (!g) return unmatched.push(r);
+      if (r.field === g.name && r.fieldNo === g.code) return done.push(r);
+      moves.push({ r, g });
+    });
+    return { moves, unmatched, done, total: rows.length };
+  },
+  /** 振り分けを実行する。元の分野は oldField に残す（取り消しで戻せる）。choose：{行id: 大分類コード} で手で選んだ分 */
+  reclassApply(plan, choose = {}) {
+    const set = (r, name, no) => { if (r.oldField === undefined) { r.oldField = r.field || ''; r.oldFieldNo = r.fieldNo || 0; } r.field = name; r.fieldNo = no; };
+    plan.moves.forEach(({ r, g }) => set(r, g.name, g.code));
+    plan.unmatched.forEach(r => { const mj = OC.majorOf('', choose[r.id]); if (mj) set(r, mj.name, mj.code); });
+  },
+  reclassUndo() {
+    let n = 0;
+    Store.data.history.senshu.forEach(r => { if (r.oldField !== undefined) { r.field = r.oldField; r.fieldNo = r.oldFieldNo; r.oldField = undefined; r.oldFieldNo = undefined; n++; } });
+    return n;
   },
   cnt(r, y) { return r.counts[y] || 0; },
   sumYears(r, ys) { return ys.reduce((t, y) => t + this.cnt(r, y), 0); },

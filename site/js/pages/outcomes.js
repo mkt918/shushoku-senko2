@@ -83,6 +83,7 @@ const OutcomesPage = {
   fields() {
     const H = Store.data.history.senshu, m = new Map();
     H.filter(r => r.sec === 'open').forEach(r => { if (r.field && !m.has(r.field)) m.set(r.field, r.fieldNo || 99); });
+    OC.majors().forEach(x => { if (!m.has(x.name)) m.set(x.name, x.code); });
     Outcomes.list().forEach(({ d }) => { if (d.type === '進学' && d.field && !m.has(d.field)) m.set(d.field, parseInt(d.fieldCode, 10) || 99); });
     return [...m.entries()].sort((a, b) => a[1] - b[1]).map(x => x[0]);
   },
