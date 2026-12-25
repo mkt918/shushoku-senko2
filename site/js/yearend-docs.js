@@ -36,7 +36,7 @@ const YE = {
     return `<div class="ye-doc">${this.head('年度別専修・各種学校進学先一覧表', `${esc(Yr.long(Store.data.year))}版`)}
       <div class="ye-cols"><section class="ye-sec ${t.shitei.length <= 15 ? 'ye-keep' : ''}"><h3>１．指定校推薦</h3>${tbl(t.shitei, '学校名')}</section>
       <section class="ye-sec ye-sec-open"><h3>２．公募制推薦・総合型選抜・一般選抜</h3></section>
-      ${t.groups.map(g => `<section class="ye-sec ${g.rows.length <= 15 ? 'ye-keep' : ''}"><h3 class="sub">（${zen(String(g.num))}）${esc(g.name)}</h3>${tbl(g.rows, '学校名')}</section>`).join('')}</div>${this.foot('また、同じ校名でも、学科やコースによって分類先（分野）は変わります。')}</div>`;
+      ${t.groups.map(g => `<section class="ye-sec ${g.rows.length <= 15 ? 'ye-keep' : ''}"><h3 class="sub">${esc(History.senshuHead(g))}</h3>${tbl(g.rows, '学校名')}</section>`).join('')}</div>${this.foot(`また、同じ校名でも、学科やコースによって分類先（分野）は変わります。<br>${History.SENSHU_SOURCE}`)}</div>`;
   },
 
   /* ---------- 四大・短大の進学先一覧 ---------- */

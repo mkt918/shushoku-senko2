@@ -300,6 +300,9 @@ Object.assign(History, {
     });
     return [...m.values()];
   },
+  /** 専修各種の分野の見出し：「（１）コード100：工業」。コードのない分野（その他・振り分け前）は名前だけ */
+  senshuHead(g) { return `（${zen(String(g.num))}）${g.no >= 100 ? `コード${Math.floor(g.no / 100) * 100}：` : ''}${g.name}`; },
+  SENSHU_SOURCE: '分類は、令和５年度学校基本調査の手引き（専修学校）におけるコード表を参照。',
   senshuTable() {
     const o = this.opts(), ys = this.yearsBack(o.senshuYears);
     const rows = this.merged('senshu').map(r => ({ r, cells: ys.map(y => this.cnt(r, y)) })).filter(x => !o.dropEmpty || x.cells.some(v => v));
