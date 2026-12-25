@@ -1,5 +1,5 @@
 {
- "version": "0.9.6",
+ "version": "0.9.7",
  "files": [
   {
    "path": "site/css/app.css",
@@ -43,7 +43,7 @@
   },
   {
    "path": "site/js/core.js",
-   "sha256": "7f2bcb350d50e177228697f1df816a1bd096a3e2112e1846339391a40c603553",
+   "sha256": "ba7d06d9b04579ec5921ac23a0f1b0aead3f835bd0076280d2f9bc3b33c48e34",
    "size": 62166
   },
   {
@@ -63,8 +63,8 @@
   },
   {
    "path": "site/js/outcomes.js",
-   "sha256": "d0d7cfbc99717df28078bfb85164a9d775ac3f18ed45e70309639707a1da4ccb",
-   "size": 24624
+   "sha256": "aa94e12dcb67e6397453266e1f19b199f02d1356810fcf781256e143663e7c0f",
+   "size": 25048
   },
   {
    "path": "site/js/pages/applications.js",
@@ -188,13 +188,13 @@
   },
   {
    "path": "site/js/ye-xlsx.js",
-   "sha256": "f9c857b5ad519668fb16c62904697771c2ad3e72566be186183db8a1b39d2dc8",
-   "size": 17105
+   "sha256": "a94d9cf5e6128b2970a926694d2ff60047ce942594a44359228755e8f1fb1163",
+   "size": 17114
   },
   {
    "path": "site/js/yearend-docs.js",
-   "sha256": "f16b5e222c4f28b9e83661eb194b9dcc0484c4f13401325261bff57673ffb100",
-   "size": 21136
+   "sha256": "c5bea4f4e3f2dbb4299ad6202135120a1d6abef3afd4b55093328fb671e727e3",
+   "size": 21152
   },
   {
    "path": "site/lib/LICENSE-pptxgenjs.txt",
@@ -218,8 +218,8 @@
   },
   {
    "path": "site/viewer-bundle.js",
-   "sha256": "97234228555a470f2a813a84a29481376cbeb2dd1a9c4c5b7e15871573137e38",
-   "size": 2316444
+   "sha256": "551cde17e7e31c8e4c1c526d9c0c8946bfa74a4cb57f0e868c572065f46f4acb",
+   "size": 2316897
   },
   {
    "path": "site/閲覧.html",
@@ -232,7 +232,7 @@
    "eol": "crlf",
    "bom": true,
    "fill": "version",
-   "sha256": "4046e20716c5fa7932654768e40599cd89be6ef8125a50074d8fba1179fe8600",
+   "sha256": "2802f9fb6c3886e7cdc6001ae6ebf09b8c84438e7212c557f01e6a67b5eb6278",
    "size": 8586
   },
   {

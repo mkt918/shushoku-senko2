@@ -117,8 +117,8 @@ const YeXlsx = {
     const rows = list => list.map(x => [x.name, ...t.years.map((y, i) => this.val(x.r, y, x.cells[i]))]);
     const blocks = [{ title: '１．指定校推薦', head, rows: rows(t.shitei) },
       { lead: '２．公募制推薦・総合型選抜・一般選抜' },
-      ...t.groups.map(g => ({ title: `（${zen(String(g.num))}）${g.name}`, head, rows: rows(g.rows) })),
-      { lines: 4, text: '※校名変更や学部・学科改変に伴い、記載内容に変更がある場合があります。最新の情報で確認してください。また、同じ校名でも、学科やコースによって分類先（分野）は変わります。' }];
+      ...t.groups.map(g => ({ title: History.senshuHead(g), head, rows: rows(g.rows) })),
+      { lines: 7, text: `※校名変更や学部・学科改変に伴い、記載内容に変更がある場合があります。最新の情報で確認してください。また、同じ校名でも、学科やコースによって分類先（分野）は変わります。\n${History.SENSHU_SOURCE}` }];
     const pages = this.flow(blocks, p => (p ? 53 : 52));
     this.drawFlow(S, pages, { starts: [1, ncol + 2], ncol, top: 3, height: 17.1, st: { lead: this.ST.plain, title: this.ST.plain, head: this.ST.th } });
     return { S, name: '専修各種', file: `年度別専修各種進学先一覧_${Yr.label(FY)}.xlsx`, scale: 85, margins: [0.59, 0.59, 0.59, 0.59] };

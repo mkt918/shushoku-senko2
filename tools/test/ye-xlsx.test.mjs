@@ -16,4 +16,8 @@ await suite('年度末の Excel（様式）', async ({ check }) => {
     }
     return out;`,
     [[true, true, true, true], [true, true, true, true], [true, true, true, true]]);
+  await check('専修各種の分野の見出しと出典', `
+    const x = await (await JSZip.loadAsync((await YeXlsx.blob('senshu')).blob)).file('xl/worksheets/sheet1.xml').async('string');
+    return [x.includes('（１）コード400：衛生'), x.includes('（２）コード800：文化・教養'), x.includes('（９）その他'), x.includes(History.SENSHU_SOURCE), YE.senshuHtml().includes('コード400：衛生')];`,
+    [true, true, true, true, true]);
 });
